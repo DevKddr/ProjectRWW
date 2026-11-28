@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Database/MainPlayerRecord.h"
 #include "Database/MainSessionServerStatusRepository.h"
+#include "Perks/PerkLoadoutComponent.h"
 #include "MainLobbyPlayerController.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSessionListUpdated);
@@ -31,6 +32,17 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lobby")
 	TObjectPtr<class UMainStorageComponent> StorageComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lobby")
+	TObjectPtr<UPerkLoadoutComponent> PerkLoadoutComponent;
+
+	// 디버그용: "RWW_EquipPerk Active_1 PA_1"
+	UFUNCTION(Exec)
+	void RWW_EquipPerk(EPerkSlot PerkSlot, const FString& PerkIndex);
+
+	// 디버그용: "RWW_UnequipPerk Active_1"
+	UFUNCTION(Exec)
+	void RWW_UnequipPerk(EPerkSlot PerkSlot);
 
 	// PlayerRecord가 리플리케이트되어 도착할 때마다 브로드캐스트한다(최초 로드, 닉네임 변경 등).
 	// 로비 위젯은 여기 바인딩해서 값이 바뀔 때마다 자동으로 화면을 갱신하면 된다.
@@ -76,6 +88,7 @@ public:
 	FOnSessionListUpdated OnSessionListUpdated;
 
 protected:
+	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

@@ -1,0 +1,74 @@
+[
+  {
+    "index": "PA_1",
+    "type": "Active",
+    "nameKey": "PA_1_NAME",
+    "descriptionKey": "PA_1_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PA_1.T_Icon_PA_1",
+    "cooldown": 20.0,
+    "params": { "HealAmount": 40.0 }
+  },
+  {
+    "index": "PA_2",
+    "type": "Active",
+    "nameKey": "PA_2_NAME",
+    "descriptionKey": "PA_2_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PA_2.T_Icon_PA_2",
+    "cooldown": 25.0,
+    "params": { "Duration": 5.0, "FireRateBonus": 0.3 }
+  },
+  {
+    "index": "PA_3",
+    "type": "Active",
+    "nameKey": "PA_3_NAME",
+    "descriptionKey": "PA_3_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PA_3.T_Icon_PA_3",
+    "cooldown": 10.0,
+    "params": { "DashDistance": 600.0 }
+  },
+  {
+    "index": "PP_1",
+    "type": "Passive",
+    "nameKey": "PP_1_NAME",
+    "descriptionKey": "PP_1_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_1.T_Icon_PP_1",
+    "cooldown": 10.0,
+    "params": {}
+  },
+  {
+    "index": "PP_2",
+    "type": "Passive",
+    "nameKey": "PP_2_NAME",
+    "descriptionKey": "PP_2_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_2.T_Icon_PP_2",
+    "cooldown": 0.0,
+    "params": { "Radius": 2000.0 }
+  },
+  {
+    "index": "PP_3",
+    "type": "Passive",
+    "nameKey": "PP_3_NAME",
+    "descriptionKey": "PP_3_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_3.T_Icon_PP_3",
+    "cooldown": 0.0,
+    "params": { "ExtractTimeScale": 0.5 }
+  },
+  {
+    "index": "PP_4",
+    "type": "Passive",
+    "nameKey": "PP_4_NAME",
+    "descriptionKey": "PP_4_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_4.T_Icon_PP_4",
+    "cooldown": 0.0,
+    "params": {}
+  },
+  {
+    "index": "PP_5",
+    "type": "Passive",
+    "nameKey": "PP_5_NAME",
+    "descriptionKey": "PP_5_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_5.T_Icon_PP_5",
+    "cooldown": 0.0,
+    "params": {}
+  }
+]

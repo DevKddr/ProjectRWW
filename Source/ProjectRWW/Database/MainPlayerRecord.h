@@ -39,4 +39,8 @@ struct FMainPlayerRecord
 	// 지금 창고 등급. storage_tiers.json에서 이 값으로 가로/세로 칸 수를 조회한다.
 	UPROPERTY(BlueprintReadOnly)
 	int32 StorageTier = 0;
+
+	// 장착한 퍽을 직렬화한 문자열. 해석은 UPerkLoadoutComponent가 한다.
+	UPROPERTY(BlueprintReadOnly)
+	FString PerkSlots = TEXT("{}");
 };

@@ -5,6 +5,7 @@
 #include "MainGameMode.generated.h"
 
 class AMainPlayerController;
+class UMainPlayerDataRepository;
 
 UCLASS()
 class PROJECTRWW_API AMainGameMode : public AGameModeBase
@@ -25,6 +26,8 @@ public:
 	// OnPossess()에서 호출된다(최초 접속과 매 리스폰 모두). 최초 접속의 DB 로드/인벤토리 복원,
 	// 스폰 보상 지급, 1번 슬롯 장착을 이 함수 하나가 전부 처리한다.
 	void HandlePlayerSpawned(AMainPlayerController* PC);
+
+	UMainPlayerDataRepository* GetPlayerDataRepository() const { return PlayerDataRepository; }
 
 protected:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;

@@ -6,6 +6,7 @@
 #include "InteractionHUDWidget.h"
 #include "Core/MainNetworkSettings.h"
 #include "Core/MainGameMode.h"
+#include "Database/MainPlayerDataRepository.h"
 #include "Map/MainMapMarker.h"
 #include "Map/MainMapMarkerComponent.h"
 #include "Map/MainMapWidget.h"
@@ -29,6 +30,32 @@
 AMainPlayerController::AMainPlayerController()
 {
 	InventoryComponent = CreateDefaultSubobject<UMainInventoryComponent>(TEXT("InventoryComponent"));
+	PerkLoadoutComponent = CreateDefaultSubobject<UPerkLoadoutComponent>(TEXT("PerkLoadoutComponent"));
+}
+
+void AMainPlayerController::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	PerkLoadoutComponent->OnPerkSlotsChanged.AddUObject(this, &AMainPlayerController::HandlePerkSlotsChanged);
+}
+
+void AMainPlayerController::HandlePerkSlotsChanged()
+{
+	// 접속 데이터를 읽기 전이면 저장하지 않는다(빈 기록이 DB를 덮어쓰지 않게).
+	if (PlayerRecord.PlayerID.IsEmpty())
+	{
+		return;
+	}
+
+	PerkLoadoutComponent->WriteToRecord(PlayerRecord);
+
+	AMainGameMode* GameMode = GetWorld()->GetAuthGameMode<AMainGameMode>();
+	UMainPlayerDataRepository* Repository = GameMode ? GameMode->GetPlayerDataRepository() : nullptr;
+	if (Repository && !Repository->SavePlayerData(PlayerRecord))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[ProjectRWW] 퍽 저장 실패: %s"), *PlayerRecord.PlayerID);
+	}
 }
 
 void AMainPlayerController::OnPossess(APawn* InPawn)
@@ -317,6 +344,22 @@ void AMainPlayerController::RWW_AddItem(const FString& ItemIndex)
 		// AddItem()을 직접 부르지 않고 RPC를 거친다 - 클라이언트에서 이 명령어를
 		// 입력해도 항상 서버의 진짜 데이터에 반영되게 하기 위함.
 		InventoryComponent->Server_AddItem(FName(*ItemIndex));
+	}
+}
+
+void AMainPlayerController::RWW_EquipPerk(EPerkSlot PerkSlot, const FString& PerkIndex)
+{
+	if (PerkLoadoutComponent)
+	{
+		PerkLoadoutComponent->Server_DebugEquipPerk(PerkSlot, FName(*PerkIndex));
+	}
+}
+
+void AMainPlayerController::RWW_UnequipPerk(EPerkSlot PerkSlot)
+{
+	if (PerkLoadoutComponent)
+	{
+		PerkLoadoutComponent->Server_DebugUnequipPerk(PerkSlot);
 	}
 }
 

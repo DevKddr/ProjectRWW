@@ -12,6 +12,7 @@
 #include "Items/InventorySlotSerialization.h"
 #include "Core/MainNetworkSettings.h"
 #include "Reward/RewardManager.h"
+#include "Perks/PerkLoadoutComponent.h"
 
 AMainGameMode::AMainGameMode()
 {
@@ -117,6 +118,11 @@ void AMainGameMode::HandlePlayerSpawned(AMainPlayerController* PC)
 		// 방어적 처리: 저장된 배열 길이가 36과 다르면 36칸으로 맞춘다 - 부족한 칸은
 		// 기본값(빈 슬롯)으로 채워지고, 넘치는 칸은 잘린다.
 		PC->InventoryComponent->Slots.SetNum(UMainInventoryComponent::InventorySlotCount);
+
+		if (PC->PerkLoadoutComponent)
+		{
+			PC->PerkLoadoutComponent->LoadFromRecord(PC->PlayerRecord);
+		}
 	}
 
 	// 새 폰은 빈손이다. 사망 때 리셋되지 않고 남은 이전 슬롯 번호 때문에 AddItem이 보상을

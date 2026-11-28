@@ -36,6 +36,31 @@ AMainLobbyPlayerController::AMainLobbyPlayerController()
 {
 	InventoryComponent = CreateDefaultSubobject<UMainInventoryComponent>(TEXT("InventoryComponent"));
 	StorageComponent = CreateDefaultSubobject<UMainStorageComponent>(TEXT("StorageComponent"));
+	PerkLoadoutComponent = CreateDefaultSubobject<UPerkLoadoutComponent>(TEXT("PerkLoadoutComponent"));
+}
+
+void AMainLobbyPlayerController::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	// 로비는 기존 저장 함수가 퍽까지 함께 저장한다.
+	PerkLoadoutComponent->OnPerkSlotsChanged.AddUObject(this, &AMainLobbyPlayerController::SavePlayerRecord);
+}
+
+void AMainLobbyPlayerController::RWW_EquipPerk(EPerkSlot PerkSlot, const FString& PerkIndex)
+{
+	if (PerkLoadoutComponent)
+	{
+		PerkLoadoutComponent->Server_DebugEquipPerk(PerkSlot, FName(*PerkIndex));
+	}
+}
+
+void AMainLobbyPlayerController::RWW_UnequipPerk(EPerkSlot PerkSlot)
+{
+	if (PerkLoadoutComponent)
+	{
+		PerkLoadoutComponent->Server_DebugUnequipPerk(PerkSlot);
+	}
 }
 
 void AMainLobbyPlayerController::SetPlayerRecord(const FMainPlayerRecord& Record)
@@ -52,6 +77,11 @@ void AMainLobbyPlayerController::SetPlayerRecord(const FMainPlayerRecord& Record
 	{
 		DeserializeInventorySlots(PlayerRecord.Storage, StorageComponent->Slots);
 		StorageComponent->ApplyTier(PlayerRecord.StorageTier);
+	}
+
+	if (PerkLoadoutComponent)
+	{
+		PerkLoadoutComponent->LoadFromRecord(PlayerRecord);
 	}
 }
 
@@ -176,6 +206,11 @@ void AMainLobbyPlayerController::SavePlayerRecord()
 	{
 		PlayerRecord.Storage = SerializeInventorySlots(StorageComponent->Slots);
 		PlayerRecord.StorageTier = StorageComponent->StorageTier;
+	}
+
+	if (PerkLoadoutComponent)
+	{
+		PerkLoadoutComponent->WriteToRecord(PlayerRecord);
 	}
 
 	if (AMainLobbyGameMode* LobbyGameMode = GetWorld()->GetAuthGameMode<AMainLobbyGameMode>())

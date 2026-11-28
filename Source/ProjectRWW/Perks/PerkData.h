@@ -1,0 +1,57 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "PerkData.generated.h"
+
+UENUM(BlueprintType)
+enum class EPerkType : uint8
+{
+	// JSON에서 type을 빠뜨리면 이 값이 된다. 어떤 슬롯에도 장착되지 않는다.
+	None,
+	Active,
+	Passive
+};
+
+// perks.json 각 항목과 1:1 대응.
+USTRUCT(BlueprintType)
+struct FPerkData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	FName Index;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	EPerkType Type = EPerkType::None;
+
+	// 이름/설명의 문자열 테이블 키. 화면 표시를 만들 때 사용한다.
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	FName NameKey;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	FName DescriptionKey;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	FSoftObjectPath IconPath;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	float Cooldown = 0.0f;
+
+	// 퍽마다 다른 밸런스 수치(이름 -> 값). TryGetParam으로 읽는다.
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	TMap<FName, float> Params;
+
+	// 수치를 이름으로 읽는다. 없으면 오타를 바로 찾도록 로그를 남기고 false를 돌려준다(OutValue는 그대로).
+	bool TryGetParam(FName ParamName, float& OutValue) const
+	{
+		if (const float* Found = Params.Find(ParamName))
+		{
+			OutValue = *Found;
+			return true;
+		}
+		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] %s: 수치 '%s'가 없음"), *Index.ToString(), *ParamName.ToString());
+		return false;
+	}
+};
