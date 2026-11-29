@@ -70,5 +70,32 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PP_5.T_Icon_PP_5",
     "cooldown": 0.0,
     "params": {}
+  },
+  {
+    "index": "PA_TEST",
+    "type": "Active",
+    "nameKey": "PA_TEST_NAME",
+    "descriptionKey": "PA_TEST_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "cooldown": 5.0,
+    "params": {}
+  },
+  {
+    "index": "PP_TEST",
+    "type": "Passive",
+    "nameKey": "PP_TEST_NAME",
+    "descriptionKey": "PP_TEST_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "cooldown": 0.0,
+    "params": { "Duration": 4.0, "RefreshOnReuse": 1.0 }
+  },
+  {
+    "index": "PP_TEST2",
+    "type": "Passive",
+    "nameKey": "PP_TEST2_NAME",
+    "descriptionKey": "PP_TEST2_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "cooldown": 0.0,
+    "params": {}
   }
 ]

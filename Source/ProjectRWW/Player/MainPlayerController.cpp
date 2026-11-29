@@ -363,6 +363,14 @@ void AMainPlayerController::RWW_UnequipPerk(EPerkSlot PerkSlot)
 	}
 }
 
+void AMainPlayerController::RWW_TriggerPerk(EPerkSlot PerkSlot)
+{
+	if (PerkLoadoutComponent)
+	{
+		PerkLoadoutComponent->Server_DebugTriggerPerk(PerkSlot);
+	}
+}
+
 void AMainPlayerController::OnDebugRunKey()
 {
 	Server_RunDebugAction(DebugActionIndex);

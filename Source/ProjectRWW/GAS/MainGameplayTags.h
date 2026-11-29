@@ -27,4 +27,12 @@ namespace MainGameplayTags
 	// UMainHoldGameplayAbility와 AGCN_ItemSkillHold 참고.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_ItemSkill_Hold_Primary);
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_ItemSkill_Hold_Secondary);
+
+	// 퍽 슬롯별 쿨다운 태그. UPerkLoadoutComponent::GetCooldownTag가 슬롯에 맞춰 고른다.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_Perk_Active_1);
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_Perk_Passive_1);
+
+	// 퍽 슬롯별 "활성화 중" 태그.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_PerkActive_Active_1);
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_PerkActive_Passive_1);
 }

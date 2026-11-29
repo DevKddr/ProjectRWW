@@ -43,6 +43,20 @@ struct FPerkData
 	UPROPERTY(BlueprintReadOnly, Category = "Perk")
 	TMap<FName, float> Params;
 
+	// 활성화 지속시간(초). 0이면 한 번 쓰고 바로 쿨다운인 퍽이다.
+	float GetActiveDuration() const
+	{
+		const float* Found = Params.Find(TEXT("Duration"));
+		return Found ? *Found : 0.0f;
+	}
+
+	// 활성화 중에 다시 사용하면 지속시간을 처음부터 다시 시작하는 퍽인지.
+	bool CanRefresh() const
+	{
+		const float* Found = Params.Find(TEXT("RefreshOnReuse"));
+		return Found && *Found > 0.0f;
+	}
+
 	// 수치를 이름으로 읽는다. 없으면 오타를 바로 찾도록 로그를 남기고 false를 돌려준다(OutValue는 그대로).
 	bool TryGetParam(FName ParamName, float& OutValue) const
 	{

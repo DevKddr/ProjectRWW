@@ -39,4 +39,10 @@ namespace MainGameplayTags
 	// ExecuteGameplayCue로 한 번 터뜨리지만 홀드는 길이가 정해져 있지 않아서 Add/Remove(상태형)를 쓴다.
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_ItemSkill_Hold_Primary, "GameplayCue.ItemSkill.Hold.Primary");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_ItemSkill_Hold_Secondary, "GameplayCue.ItemSkill.Hold.Secondary");
+
+	UE_DEFINE_GAMEPLAY_TAG(Cooldown_Perk_Active_1, "Cooldown.Perk.Active_1");
+	UE_DEFINE_GAMEPLAY_TAG(Cooldown_Perk_Passive_1, "Cooldown.Perk.Passive_1");
+
+	UE_DEFINE_GAMEPLAY_TAG(State_PerkActive_Active_1, "State.PerkActive.Active_1");
+	UE_DEFINE_GAMEPLAY_TAG(State_PerkActive_Passive_1, "State.PerkActive.Passive_1");
 }

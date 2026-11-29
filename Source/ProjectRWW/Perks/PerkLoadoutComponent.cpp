@@ -3,6 +3,12 @@
 #include "PerkLoadoutComponent.h"
 #include "PerkDataManager.h"
 #include "Database/MainPlayerRecord.h"
+#include "GAS/GameplayEffects/GE_Cooldown.h"
+#include "GAS/MainGameplayTags.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
@@ -80,6 +86,31 @@ namespace
 			return FString::Printf(TEXT("%s=%s"), *GetPerkSlotName(Entry.Slot), *Entry.PerkIndex.ToString());
 		});
 	}
+
+	// ASC는 PlayerState에 있다.
+	UAbilitySystemComponent* GetOwnerAbilitySystem(const UActorComponent& Component)
+	{
+		const APlayerController* PC = Cast<APlayerController>(Component.GetOwner());
+		return PC ? UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PC->GetPlayerState<APlayerState>()) : nullptr;
+	}
+
+	// 태그만 다른 시간제 효과를 건다. 쿨다운과 활성화 시간이 함께 쓴다.
+	FActiveGameplayEffectHandle ApplyTimedTag(UAbilitySystemComponent& ASC, const FGameplayTag& Tag, float Duration, bool bClearOnDeath)
+	{
+		const FGameplayEffectSpecHandle SpecHandle = ASC.MakeOutgoingSpec(UGE_Cooldown::StaticClass(), 1.0f, ASC.MakeEffectContext());
+		if (!SpecHandle.IsValid())
+		{
+			return FActiveGameplayEffectHandle();
+		}
+		SpecHandle.Data->SetSetByCallerMagnitude(MainGameplayTags::Data_Cooldown_Duration.GetTag(), Duration);
+		SpecHandle.Data->DynamicGrantedTags.AddTag(Tag);
+		if (bClearOnDeath)
+		{
+			// 사망 정리(RemoveActiveEffectsWithTags)는 에셋 태그를 보므로 여기에 붙인다.
+			SpecHandle.Data->AddDynamicAssetTag(MainGameplayTags::Effect_ClearOnDeath.GetTag());
+		}
+		return ASC.ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
+	}
 }
 
 UPerkLoadoutComponent::UPerkLoadoutComponent()
@@ -129,6 +160,9 @@ bool UPerkLoadoutComponent::EquipPerk(EPerkSlot PerkSlot, FName PerkIndex)
 		return false;
 	}
 
+	// 바꾸기 전에 진행 중인 활성화를 끝낸다(그 퍽의 쿨다운이 시작된다).
+	EndActivePerk(PerkSlot);
+
 	FPerkSlotEntry* Entry = PerkSlots.FindByPredicate([PerkSlot](const FPerkSlotEntry& Candidate) { return Candidate.Slot == PerkSlot; });
 	if (!Entry)
 	{
@@ -156,6 +190,8 @@ bool UPerkLoadoutComponent::UnequipPerk(EPerkSlot PerkSlot)
 		return false;
 	}
 
+	EndActivePerk(PerkSlot);
+
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 해제: %s - [%s]"), *GetNameSafe(GetOwner()), *DescribePerkSlots(PerkSlots));
 	OnPerkSlotsChanged.Broadcast();
 	return true;
@@ -165,6 +201,165 @@ FName UPerkLoadoutComponent::GetEquippedPerk(EPerkSlot PerkSlot) const
 {
 	const FPerkSlotEntry* Entry = PerkSlots.FindByPredicate([PerkSlot](const FPerkSlotEntry& Candidate) { return Candidate.Slot == PerkSlot; });
 	return Entry ? Entry->PerkIndex : FName();
+}
+
+FGameplayTag UPerkLoadoutComponent::GetCooldownTag(EPerkSlot PerkSlot)
+{
+	switch (PerkSlot)
+	{
+	case EPerkSlot::Active_1:
+		return MainGameplayTags::Cooldown_Perk_Active_1.GetTag();
+	case EPerkSlot::Passive_1:
+		return MainGameplayTags::Cooldown_Perk_Passive_1.GetTag();
+	}
+	return FGameplayTag();
+}
+
+bool UPerkLoadoutComponent::StartPerkCooldown(EPerkSlot PerkSlot)
+{
+	if (!GetOwner() || !GetOwner()->HasAuthority())
+	{
+		return false;
+	}
+
+	const FName PerkIndex = GetEquippedPerk(PerkSlot);
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UPerkDataManager* PerkDataManager = GameInstance ? GameInstance->GetSubsystem<UPerkDataManager>() : nullptr;
+	FPerkData PerkData;
+	if (!PerkDataManager || !PerkDataManager->GetPerkData(PerkIndex, PerkData) || PerkData.Cooldown <= 0.0f)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 쿨다운 실패 - 빈 슬롯이거나 쿨다운이 없는 퍽: %s"), *PerkIndex.ToString());
+		return false;
+	}
+
+	UAbilitySystemComponent* ASC = GetOwnerAbilitySystem(*this);
+	const FGameplayTag CooldownTag = GetCooldownTag(PerkSlot);
+	if (!ASC || !CooldownTag.IsValid())
+	{
+		return false;
+	}
+	if (ASC->HasMatchingGameplayTag(CooldownTag))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 쿨다운 실패 - 이미 도는 중: %s"), *GetPerkSlotName(PerkSlot));
+		return false;
+	}
+
+	ApplyTimedTag(*ASC, CooldownTag, PerkData.Cooldown, false);
+
+	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 쿨다운 시작: %s %s %.1f초"),
+		*GetPerkSlotName(PerkSlot), *PerkIndex.ToString(), PerkData.Cooldown);
+	return true;
+}
+
+FGameplayTag UPerkLoadoutComponent::GetActiveTag(EPerkSlot PerkSlot)
+{
+	switch (PerkSlot)
+	{
+	case EPerkSlot::Active_1:
+		return MainGameplayTags::State_PerkActive_Active_1.GetTag();
+	case EPerkSlot::Passive_1:
+		return MainGameplayTags::State_PerkActive_Passive_1.GetTag();
+	}
+	return FGameplayTag();
+}
+
+bool UPerkLoadoutComponent::ActivatePerk(EPerkSlot PerkSlot)
+{
+	if (!GetOwner() || !GetOwner()->HasAuthority())
+	{
+		return false;
+	}
+
+	const FName PerkIndex = GetEquippedPerk(PerkSlot);
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UPerkDataManager* PerkDataManager = GameInstance ? GameInstance->GetSubsystem<UPerkDataManager>() : nullptr;
+	FPerkData PerkData;
+	if (!PerkDataManager || !PerkDataManager->GetPerkData(PerkIndex, PerkData))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 사용 실패 - 빈 슬롯: %s"), *GetPerkSlotName(PerkSlot));
+		return false;
+	}
+
+	// 지속시간이 없는 퍽.
+	if (PerkData.GetActiveDuration() <= 0.0f)
+	{
+		if (PerkData.Cooldown > 0.0f)
+		{
+			return StartPerkCooldown(PerkSlot);
+		}
+
+		// 쿨다운은 슬롯 단위라, 이전 퍽의 쿨다운이 남아 있으면 막는다.
+		const UAbilitySystemComponent* OwnerASC = GetOwnerAbilitySystem(*this);
+		if (!OwnerASC || OwnerASC->HasMatchingGameplayTag(GetCooldownTag(PerkSlot)))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 사용 실패 - 쿨다운 중: %s"), *GetPerkSlotName(PerkSlot));
+			return false;
+		}
+
+		Client_NotifyPerkTriggered(PerkSlot);
+		UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 발동: %s %s"), *GetPerkSlotName(PerkSlot), *PerkIndex.ToString());
+		return true;
+	}
+
+	UAbilitySystemComponent* ASC = GetOwnerAbilitySystem(*this);
+	if (!ASC)
+	{
+		return false;
+	}
+
+	const FGameplayTag ActiveTag = GetActiveTag(PerkSlot);
+	// 지금 걸려 있는 활성화 효과. 비어 있지 않으면 활성화 중이다.
+	const TArray<FActiveGameplayEffectHandle> OldHandles = ASC->GetActiveEffects(
+		FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(FGameplayTagContainer(ActiveTag)));
+	const bool bRefresh = !OldHandles.IsEmpty();
+	if (ASC->HasMatchingGameplayTag(GetCooldownTag(PerkSlot)) || (bRefresh && !PerkData.CanRefresh()))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 사용 실패 - 활성화 중이거나 쿨다운 중: %s"), *GetPerkSlotName(PerkSlot));
+		return false;
+	}
+
+	const FActiveGameplayEffectHandle Handle = ApplyTimedTag(*ASC, ActiveTag, PerkData.GetActiveDuration(), true);
+	FOnActiveGameplayEffectRemoved_Info* RemovedDelegate = ASC->OnGameplayEffectRemoved_InfoDelegate(Handle);
+	if (!RemovedDelegate)
+	{
+		return false;
+	}
+	// 끝날 때 퍽이 이미 해제됐을 수 있어 쿨다운 길이를 지금 넘겨 둔다.
+	RemovedDelegate->AddUObject(this, &UPerkLoadoutComponent::HandleActiveEffectRemoved, PerkSlot, PerkData.Cooldown);
+
+	// 새 효과를 먼저 걸고 이전 것을 지워서, 활성화 태그가 중간에 끊기지 않게 한다.
+	for (const FActiveGameplayEffectHandle& OldHandle : OldHandles)
+	{
+		// 갱신은 활성화가 끝난 것이 아니므로, 쿨다운이 시작되지 않게 알림부터 해제한다.
+		if (FOnActiveGameplayEffectRemoved_Info* OldDelegate = ASC->OnGameplayEffectRemoved_InfoDelegate(OldHandle))
+		{
+			OldDelegate->RemoveAll(this);
+		}
+		ASC->RemoveActiveGameplayEffect(OldHandle);
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] %s: %s %s %.1f초"), bRefresh ? TEXT("갱신") : TEXT("활성화"),
+		*GetPerkSlotName(PerkSlot), *PerkIndex.ToString(), PerkData.GetActiveDuration());
+	return true;
+}
+
+void UPerkLoadoutComponent::HandleActiveEffectRemoved(const FGameplayEffectRemovalInfo& RemovalInfo, EPerkSlot PerkSlot, float CooldownDuration)
+{
+	UAbilitySystemComponent* ASC = GetOwnerAbilitySystem(*this);
+	if (!ASC || CooldownDuration <= 0.0f)
+	{
+		return;
+	}
+	ApplyTimedTag(*ASC, GetCooldownTag(PerkSlot), CooldownDuration, false);
+	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 활성화 종료, 쿨다운 시작: %s %.1f초"), *GetPerkSlotName(PerkSlot), CooldownDuration);
+}
+
+void UPerkLoadoutComponent::EndActivePerk(EPerkSlot PerkSlot)
+{
+	if (UAbilitySystemComponent* ASC = GetOwnerAbilitySystem(*this))
+	{
+		ASC->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(GetActiveTag(PerkSlot)));
+	}
 }
 
 void UPerkLoadoutComponent::Server_DebugEquipPerk_Implementation(EPerkSlot PerkSlot, FName PerkIndex)
@@ -179,6 +374,23 @@ void UPerkLoadoutComponent::Server_DebugUnequipPerk_Implementation(EPerkSlot Per
 #if !UE_BUILD_SHIPPING
 	UnequipPerk(PerkSlot);
 #endif
+}
+
+void UPerkLoadoutComponent::Server_DebugTriggerPerk_Implementation(EPerkSlot PerkSlot)
+{
+#if !UE_BUILD_SHIPPING
+	ActivatePerk(PerkSlot);
+#endif
+}
+
+void UPerkLoadoutComponent::Client_NotifyPerkTriggered_Implementation(EPerkSlot PerkSlot)
+{
+	++TriggerCounts.FindOrAdd(PerkSlot);
+}
+
+int32 UPerkLoadoutComponent::GetTriggerCount(EPerkSlot PerkSlot) const
+{
+	return TriggerCounts.FindRef(PerkSlot);
 }
 
 void UPerkLoadoutComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
