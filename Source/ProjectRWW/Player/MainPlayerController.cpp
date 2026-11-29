@@ -26,6 +26,8 @@
 #include "Engine/GameInstance.h"
 #include "GameFramework/DamageType.h"
 #include "MainPlayerState.h"
+#include "AbilitySystemComponent.h"
+#include "GAS/ShieldSystem.h"
 
 AMainPlayerController::AMainPlayerController()
 {
@@ -380,7 +382,7 @@ void AMainPlayerController::OnDebugNextKey()
 {
 	DebugActionIndex = (DebugActionIndex + 1) % DebugActionCount;
 
-	static const TCHAR* ActionNames[DebugActionCount] = { TEXT("자신에게 데미지 50"), TEXT("자신 즉시 사망"), TEXT("체력/마나 가득 채우기") };
+	static const TCHAR* ActionNames[DebugActionCount] = { TEXT("자신에게 데미지 50"), TEXT("자신 즉시 사망"), TEXT("체력/마나 가득 채우기"), TEXT("영구 보호막 25"), TEXT("10초 보호막 25") };
 	const FString Message = FString::Printf(TEXT("[디버그] F9 동작 %d: %s"), DebugActionIndex, ActionNames[DebugActionIndex]);
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW]%s"), *Message);
 	if (GEngine)
@@ -414,6 +416,17 @@ void AMainPlayerController::Server_RunDebugAction_Implementation(int32 ActionInd
 		{
 			MainPS->ResetStatsToFull();
 			MainPS->ForceNetUpdate();
+		}
+		break;
+
+	case 3: // 영구 보호막 25
+	case 4: // 10초 보호막 25
+		if (AMainPlayerState* MainPS = GetPlayerState<AMainPlayerState>())
+		{
+			if (UAbilitySystemComponent* ASC = MainPS->GetAbilitySystemComponent())
+			{
+				ShieldSystem::Grant(*ASC, 25.0f, ActionIndex == 4 ? 10.0f : 0.0f);
+			}
 		}
 		break;
 

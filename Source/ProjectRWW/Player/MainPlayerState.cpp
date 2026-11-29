@@ -66,6 +66,9 @@ void AMainPlayerState::ResetStatsToFull()
 
 	AttributeSet->InitMaxHealth(Stat.MaxHP);
 	AttributeSet->InitHealth(Stat.MaxHP);
+	AttributeSet->InitMaxShield(Stat.MaxShield);
+	// 리스폰하면 남아 있던 보호막은 모두 사라진다.
+	AbilitySystemComponent->RemoveActiveEffectsWithTags(FGameplayTagContainer(MainGameplayTags::Effect_Shield.GetTag()));
 	AttributeSet->InitMaxMana(Stat.MaxMana);
 	AttributeSet->InitMana(Stat.MaxMana);
 	AttributeSet->InitWalkSpeed(Stat.WalkSpeed);

@@ -34,6 +34,15 @@ public:
 	FGameplayAttributeData MaxHealth;
 	MAIN_ATTRIBUTE_ACCESSORS(UMainAttributeSet, MaxHealth)
 
+	// 추가 생명력(보호막). 걸려 있는 보호막 효과의 합이므로 직접 대입하지 않는다(ShieldSystem 사용).
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Shield, Category = "Health")
+	FGameplayAttributeData Shield;
+	MAIN_ATTRIBUTE_ACCESSORS(UMainAttributeSet, Shield)
+
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxShield, Category = "Health")
+	FGameplayAttributeData MaxShield;
+	MAIN_ATTRIBUTE_ACCESSORS(UMainAttributeSet, MaxShield)
+
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Mana, Category = "Mana")
 	FGameplayAttributeData Mana;
 	MAIN_ATTRIBUTE_ACCESSORS(UMainAttributeSet, Mana)
@@ -79,6 +88,8 @@ public:
 protected:
 	UFUNCTION() void OnRep_Health(const FGameplayAttributeData& OldValue);
 	UFUNCTION() void OnRep_MaxHealth(const FGameplayAttributeData& OldValue);
+	UFUNCTION() void OnRep_Shield(const FGameplayAttributeData& OldValue);
+	UFUNCTION() void OnRep_MaxShield(const FGameplayAttributeData& OldValue);
 	UFUNCTION() void OnRep_Mana(const FGameplayAttributeData& OldValue);
 	UFUNCTION() void OnRep_MaxMana(const FGameplayAttributeData& OldValue);
 	UFUNCTION() void OnRep_WalkSpeed(const FGameplayAttributeData& OldValue);

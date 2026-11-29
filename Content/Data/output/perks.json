@@ -4,7 +4,7 @@
     "type": "Active",
     "nameKey": "PA_1_NAME",
     "descriptionKey": "PA_1_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PA_1.T_Icon_PA_1",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "cooldown": 20.0,
     "params": { "HealAmount": 40.0 }
   },
@@ -13,7 +13,7 @@
     "type": "Active",
     "nameKey": "PA_2_NAME",
     "descriptionKey": "PA_2_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PA_2.T_Icon_PA_2",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "cooldown": 25.0,
     "params": { "Duration": 5.0, "FireRateBonus": 0.3 }
   },
@@ -22,7 +22,7 @@
     "type": "Active",
     "nameKey": "PA_3_NAME",
     "descriptionKey": "PA_3_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PA_3.T_Icon_PA_3",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "cooldown": 10.0,
     "params": { "DashDistance": 600.0 }
   },
@@ -31,7 +31,7 @@
     "type": "Passive",
     "nameKey": "PP_1_NAME",
     "descriptionKey": "PP_1_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PP_1.T_Icon_PP_1",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "cooldown": 10.0,
     "params": {}
   },
@@ -40,7 +40,7 @@
     "type": "Passive",
     "nameKey": "PP_2_NAME",
     "descriptionKey": "PP_2_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PP_2.T_Icon_PP_2",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "cooldown": 0.0,
     "params": { "Radius": 2000.0 }
   },
@@ -49,7 +49,7 @@
     "type": "Passive",
     "nameKey": "PP_3_NAME",
     "descriptionKey": "PP_3_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PP_3.T_Icon_PP_3",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "cooldown": 0.0,
     "params": { "ExtractTimeScale": 0.5 }
   },
@@ -58,7 +58,7 @@
     "type": "Passive",
     "nameKey": "PP_4_NAME",
     "descriptionKey": "PP_4_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PP_4.T_Icon_PP_4",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "cooldown": 0.0,
     "params": {}
   },
@@ -67,7 +67,7 @@
     "type": "Passive",
     "nameKey": "PP_5_NAME",
     "descriptionKey": "PP_5_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PP_5.T_Icon_PP_5",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "cooldown": 0.0,
     "params": {}
   },

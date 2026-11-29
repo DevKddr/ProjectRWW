@@ -78,6 +78,7 @@ PLAYER_STAT_SCHEMA: list[FieldSpec] = [
     FieldSpec(name="MaxMana", type=float, required=True, min_value=0.0),
     FieldSpec(name="ManaRegen", type=float, required=True, min_value=0.0),
     FieldSpec(name="JumpPower", type=float, required=True, min_value=0.0),
+    FieldSpec(name="MaxShield", type=float, required=True, min_value=0.0),
     FieldSpec(name="Comment", type=str, required=False, export=False),
 ]
 
@@ -91,6 +92,7 @@ TEMPLATE_COLUMNS = [
     {"key": "MaxMana",      "header_kr": "최대 마나",                 "type": "float",  "example": 1000.0},
     {"key": "ManaRegen",    "header_kr": "초당 마나 회복량",          "type": "float",  "example": 10.0},
     {"key": "JumpPower",    "header_kr": "점프력",                    "type": "float",  "example": 420.0},
+    {"key": "MaxShield",    "header_kr": "최대 보호막",               "type": "float",  "example": 100.0},
     {"key": "Comment",      "header_kr": "기획 메모(변환시 제외)",   "type": "string", "example": "기본 스탯"},
 ]
 

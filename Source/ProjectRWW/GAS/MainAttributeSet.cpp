@@ -3,6 +3,7 @@
 #include "Net/UnrealNetwork.h"
 #include "GameplayEffectExtension.h"
 #include "MainGameplayTags.h"
+#include "ShieldSystem.h"
 
 UMainAttributeSet::UMainAttributeSet()
 {
@@ -16,6 +17,8 @@ void UMainAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 	DOREPLIFETIME_CONDITION_NOTIFY(UMainAttributeSet, Health, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UMainAttributeSet, MaxHealth, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UMainAttributeSet, Shield, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UMainAttributeSet, MaxShield, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UMainAttributeSet, Mana, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UMainAttributeSet, MaxMana, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UMainAttributeSet, WalkSpeed, COND_None, REPNOTIFY_Always);
@@ -35,7 +38,11 @@ void UMainAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 
 		if (LocalDamage > 0.0f)
 		{
-			const float NewHealth = FMath::Clamp(GetHealth() - LocalDamage, 0.0f, GetMaxHealth());
+			// 보호막이 먼저 흡수하고, 남은 피해만 체력에 들어간다.
+			UAbilitySystemComponent* ShieldASC = GetOwningAbilitySystemComponent();
+			const float Absorbed = ShieldASC ? ShieldSystem::Consume(*ShieldASC, LocalDamage) : 0.0f;
+
+			const float NewHealth = FMath::Clamp(GetHealth() - (LocalDamage - Absorbed), 0.0f, GetMaxHealth());
 			SetHealth(NewHealth);
 
 			// 체력이 바뀌면 소유자(PlayerState)를 바로 복제 대상으로 올린다 - 복제 빈도 설정을 기다리지 않는다.
@@ -92,6 +99,14 @@ void UMainAttributeSet::OnRep_Health(const FGameplayAttributeData& OldValue)
 void UMainAttributeSet::OnRep_MaxHealth(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UMainAttributeSet, MaxHealth, OldValue);
+}
+void UMainAttributeSet::OnRep_Shield(const FGameplayAttributeData& OldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UMainAttributeSet, Shield, OldValue);
+}
+void UMainAttributeSet::OnRep_MaxShield(const FGameplayAttributeData& OldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UMainAttributeSet, MaxShield, OldValue);
 }
 void UMainAttributeSet::OnRep_Mana(const FGameplayAttributeData& OldValue)
 {

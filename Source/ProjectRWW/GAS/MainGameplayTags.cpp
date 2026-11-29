@@ -15,6 +15,9 @@ namespace MainGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Data_ManaRegen, "Data.ManaRegen");
 	UE_DEFINE_GAMEPLAY_TAG(Data_HPRegenDelay, "Data.HPRegenDelay");
 	UE_DEFINE_GAMEPLAY_TAG(Data_ManaCost, "Data.ManaCost");
+	UE_DEFINE_GAMEPLAY_TAG(Data_Shield_Amount, "Data.Shield.Amount");
+	UE_DEFINE_GAMEPLAY_TAG(Data_Shield_Duration, "Data.Shield.Duration");
+	UE_DEFINE_GAMEPLAY_TAG(Effect_Shield, "Effect.Shield");
 
 	// 이 태그가 붙은 GameplayEffect는 소유자가 사망하는 순간 전부 강제 제거된다
 	// (UMainAttributeSet::PostGameplayEffectExecute 참고). "이 효과가 뭘 하는지"를
