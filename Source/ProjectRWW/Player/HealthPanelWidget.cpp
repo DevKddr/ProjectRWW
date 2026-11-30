@@ -25,16 +25,14 @@ void UHealthPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 	const float Health = Attributes->GetHealth();
 	const float MaxHealth = Attributes->GetMaxHealth();
 	const float Shield = Attributes->GetShield();
-	if (Health != ShownHealth || MaxHealth != ShownMaxHealth || Shield != ShownShield)
+	const float MaxShield = Attributes->GetMaxShield();
+	if (Health != ShownHealth || MaxHealth != ShownMaxHealth || Shield != ShownShield || MaxShield != ShownMaxShield)
 	{
 		ShownHealth = Health;
 		ShownMaxHealth = MaxHealth;
 		ShownShield = Shield;
-
-		const float BarTotal = FMath::Max(MaxHealth, Health + Shield);
-		// 0.4처럼 조금이라도 남아 있으면 0으로 보이지 않게 올림한다.
-		ReceiveHealthChanged(Health / BarTotal, Shield / BarTotal, MaxHealth / BarTotal,
-			FMath::CeilToInt(Health), FMath::CeilToInt(MaxHealth), FMath::CeilToInt(Shield));
+		ShownMaxShield = MaxShield;
+		ReceiveHealthChanged(Health, MaxHealth, Shield, MaxShield);
 	}
 
 	const float Mana = Attributes->GetMana();
@@ -43,8 +41,6 @@ void UHealthPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 	{
 		ShownMana = Mana;
 		ShownMaxMana = MaxMana;
-		// 마나는 실제보다 많아 보이지 않게 내림한다.
-		ReceiveManaChanged(MaxMana > 0.0f ? FMath::Clamp(Mana / MaxMana, 0.0f, 1.0f) : 0.0f,
-			FMath::FloorToInt(Mana));
+		ReceiveManaChanged(Mana, MaxMana);
 	}
 }
