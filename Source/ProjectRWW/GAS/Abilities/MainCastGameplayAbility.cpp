@@ -103,6 +103,12 @@ void UMainCastGameplayAbility::EndAbility(const FGameplayAbilitySpecHandle Handl
 			}
 		}
 
+		// 발동 연출(본인 화면). 서버 판정과 같은 조건을 마나를 깎기 전에 확인한다.
+		if (bWasReleased && HeldSeconds + ReleaseToleranceSeconds >= GetCurrentSkillHoldTime(ActorInfo) && HasEnoughMana(ActorInfo))
+		{
+			NotifyLocalSkillUsed(ActorInfo);
+		}
+
 		if (ActorInfo && ActorInfo->IsNetAuthority())
 		{
 			const float HoldTime = GetCurrentSkillHoldTime(ActorInfo);

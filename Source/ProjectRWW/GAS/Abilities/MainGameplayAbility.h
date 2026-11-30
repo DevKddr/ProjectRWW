@@ -84,6 +84,9 @@ protected:
 	// 쪽이든 같은 SkillUseSlot을 공유하기 때문. IsStillEquipping과 같은 원리.
 	bool IsStillCasting(const FGameplayAbilityActorInfo* ActorInfo) const;
 
+	// 스킬이 발동하는 순간에 부른다. 핫바의 발동 연출용이며, 본인 화면이 아니면 아무 일도 하지 않는다.
+	void NotifyLocalSkillUsed(const FGameplayAbilityActorInfo* ActorInfo) const;
+
 	// IsStillEquipping -> HasEnoughMana -> CommitAbility 3단 가드를 통과하면 ApplyManaCost()까지
 	// 적용하고 true를 반환한다. 실패하면 알맞은 로그를 남기고 EndAbility()까지 처리한 뒤
 	// false를 반환한다 - 모든 아이템 스킬의 ActivateAbility()가 완전히 동일하게 반복하던

@@ -93,6 +93,11 @@ public:
 	void ShowSkillProgress(float DurationSeconds);
 	void HideSkillProgress();
 
+	// 본인 클라이언트에서만 쓴다(복제하지 않음). 아이템 스킬을 발동한 횟수를 세고,
+	// 핫바 칸이 이 값이 바뀐 것을 보고 발동 연출을 재생한다. 0 = 주 스킬, 1 = 보조 스킬.
+	void AddItemSkillUse(bool bSecondary) { ++ItemSkillUseCounts[bSecondary ? 1 : 0]; }
+	int32 GetItemSkillUseCount(int32 Skill) const { return ItemSkillUseCounts[Skill]; }
+
 	UFUNCTION(Server, Reliable)
 	void Server_RequestRespawn();
 
@@ -248,6 +253,8 @@ protected:
 	TSubclassOf<class UUserWidget> MenuWidgetClass;
 
 private:
+	int32 ItemSkillUseCounts[2] = { 0, 0 };
+
 	// 서버 전용: 퍽 슬롯이 바뀌면 레코드에 반영하고 DB에 저장한다.
 	void HandlePerkSlotsChanged();
 

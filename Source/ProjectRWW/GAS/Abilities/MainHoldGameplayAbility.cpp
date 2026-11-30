@@ -39,6 +39,7 @@ void UMainHoldGameplayAbility::ActivateAbility(const FGameplayAbilitySpecHandle 
 
 	bHoldStarted = true;
 	bEndedNormally = false;
+	NotifyLocalSkillUsed(ActorInfo);
 
 	// 본인 화면에만 남은 유지 시간 링을 띄운다(표시용이라 서버/다른 클라이언트는 필요 없다).
 	// holdTime이 0(무제한)이면 링이 차오를 기준이 없어 띄우지 않는다.

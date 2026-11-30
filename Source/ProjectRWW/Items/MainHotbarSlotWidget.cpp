@@ -1,196 +1,177 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "MainHotbarSlotWidget.h"
-#include "GAS/Abilities/MainGameplayAbility.h"
-#include "Player/MainPlayerState.h"
 #include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "GAS/Abilities/MainGameplayAbility.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "MainInventoryComponent.h"
+#include "Player/MainPlayerController.h"
+
+namespace
+{
+	// "GA_ItemSkill_<아이템>_<Primary|Secondary>" 어빌리티의 쿨타임 태그. 없으면 빈 태그.
+	FGameplayTag FindCooldownTag(FName ItemIndex, const TCHAR* Suffix)
+	{
+		const UClass* AbilityClass = ItemIndex.IsNone() ? nullptr : FindObject<UClass>(nullptr,
+			*FString::Printf(TEXT("/Script/ProjectRWW.GA_ItemSkill_%s_%s"), *ItemIndex.ToString(), Suffix));
+		const UMainGameplayAbility* Ability = AbilityClass ? Cast<UMainGameplayAbility>(AbilityClass->GetDefaultObject()) : nullptr;
+		const FGameplayTagContainer* Tags = Ability ? Ability->GetCooldownTags() : nullptr;
+		return (Tags && Tags->Num() > 0) ? Tags->First() : FGameplayTag();
+	}
+
+	// 태그가 붙은 효과의 남은 시간과 전체 시간. 없으면 false.
+	bool FindRemainingTime(const UAbilitySystemComponent& ASC, const FGameplayTag& Tag, float& OutRemaining, float& OutDuration)
+	{
+		OutRemaining = 0.0f;
+		OutDuration = 0.0f;
+		const FGameplayEffectQuery Query = FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(FGameplayTagContainer(Tag));
+		for (const TPair<float, float>& Time : ASC.GetActiveEffectsTimeRemainingAndDuration(Query))
+		{
+			if (Time.Key > OutRemaining)
+			{
+				OutRemaining = Time.Key;
+				OutDuration = Time.Value;
+			}
+		}
+		return OutRemaining > 0.0f && OutDuration > 0.0f;
+	}
+}
 
 void UMainHotbarSlotWidget::SetSlotData(int32 InSlotIndex, const FInventorySlot& SlotData)
 {
 	Super::SetSlotData(InSlotIndex, SlotData);
 
-	// 아이템이 바뀌었거나, 아직 구독이 안 걸린 상태(PlayerState가 그때 안 준비됐었음)면
-	// 지금 다시 시도한다. 이 함수 자체엔 반복문이 없다 - "재시도"는 인벤토리가 바뀔
-	// 때마다 이 SetSlotData()가 반복 호출된다는 사실에서 나온다.
-	if (SlotData.ItemIndex != LastCheckedItemIndex || !bIsSubscribed)
+	const FName ItemIndex = SlotData.IsEmpty() ? NAME_None : SlotData.ItemIndex;
+	if (bHasShownItem && ItemIndex == ShownItemIndex)
 	{
-		RefreshSkillCooldownBindings(SlotData.ItemIndex);
-		LastCheckedItemIndex = SlotData.ItemIndex;
+		return;
 	}
+	bHasShownItem = true;
+	ShownItemIndex = ItemIndex;
+
+	CooldownTags[0] = FindCooldownTag(ItemIndex, TEXT("Primary"));
+	CooldownTags[1] = FindCooldownTag(ItemIndex, TEXT("Secondary"));
+	bCooling[0] = false;
+	bCooling[1] = false;
+	bHasReadCooldown = false;
+	bHasSentCooldown = false;
+
+	ReceiveSlotItemChanged(!ItemIndex.IsNone());
+
+	// 다음 프레임을 기다리지 않고 새 아이템의 상태를 바로 보여준다(첫 확인이라 연출은 없다).
+	RefreshCooldowns();
 }
 
-void UMainHotbarSlotWidget::RefreshSkillCooldownBindings(FName ItemIndex)
+void UMainHotbarSlotWidget::NativeConstruct()
 {
-	// 기존 구독부터 해제 - 아이템이 바뀌었으면 옛 아이템의 태그 감시를 끊어야 하고,
-	// 애초에 구독 성공 못 했던 상태였다면 핸들이 무효라 그냥 안전하게 지나간다.
-	if (UAbilitySystemComponent* OldASC = CachedASC.Get())
-	{
-		if (PrimaryCooldownTag.IsValid())
-		{
-			OldASC->UnregisterGameplayTagEvent(PrimaryTagHandle, PrimaryCooldownTag);
-		}
-		if (SecondaryCooldownTag.IsValid())
-		{
-			OldASC->UnregisterGameplayTagEvent(SecondaryTagHandle, SecondaryCooldownTag);
-		}
-	}
-	PrimaryCooldownTag = FGameplayTag();
-	SecondaryCooldownTag = FGameplayTag();
+	Super::NativeConstruct();
 
-	// 아이템이 바뀌면 옛 태그 구독은 끊기지만, 그 태그 자체는 ASC에 계속 남아있을 수 있어
-	// (다른 슬롯에서 여전히 진행 중인 쿨다운이므로) OnCooldownTagChanged가 저절로 안 불린다.
-	// 그래서 여기서 일단 둘 다 강제로 숨겨서 이전 아이템의 잔상이 안 남게 하고, 새 아이템이
-	// 실제로 쿨다운 중이면 아래쪽 로직이 다시 보여준다.
-	OnSkillCooldownEnded(PrimarySkillSlot);
-	OnSkillCooldownEnded(SecondarySkillSlot);
-	bIsSubscribed = false;
-
-	const AMainPlayerState* PS = GetOwningPlayerState<AMainPlayerState>();
-	UAbilitySystemComponent* ASC = PS ? PS->GetAbilitySystemComponent() : nullptr;
-	if (!ASC)
-	{
-		return; // PlayerState/ASC 아직 준비 안 됨 - 다음 SetSlotData() 호출 때 다시 시도됨
-	}
-	CachedASC = ASC;
-
-	UClass* PrimaryClass = FindObject<UClass>(nullptr,
-		*FString::Printf(TEXT("/Script/ProjectRWW.GA_ItemSkill_%s_Primary"), *ItemIndex.ToString()));
-	UClass* SecondaryClass = FindObject<UClass>(nullptr,
-		*FString::Printf(TEXT("/Script/ProjectRWW.GA_ItemSkill_%s_Secondary"), *ItemIndex.ToString()));
-
-	if (const UMainGameplayAbility* PrimaryCDO = PrimaryClass ? PrimaryClass->GetDefaultObject<UMainGameplayAbility>() : nullptr)
-	{
-		const FGameplayTagContainer* Tags = PrimaryCDO->GetCooldownTags();
-		if (Tags && Tags->Num() > 0)
-		{
-			PrimaryCooldownTag = Tags->First();
-			PrimarySkillSlot = PrimaryCDO->GetSkillSlot();
-			PrimaryTagHandle = ASC->RegisterGameplayTagEvent(PrimaryCooldownTag, EGameplayTagEventType::NewOrRemoved)
-				.AddUObject(this, &UMainHotbarSlotWidget::OnCooldownTagChanged);
-		}
-	}
-
-	if (const UMainGameplayAbility* SecondaryCDO = SecondaryClass ? SecondaryClass->GetDefaultObject<UMainGameplayAbility>() : nullptr)
-	{
-		const FGameplayTagContainer* Tags = SecondaryCDO->GetCooldownTags();
-		if (Tags && Tags->Num() > 0)
-		{
-			SecondaryCooldownTag = Tags->First();
-			SecondarySkillSlot = SecondaryCDO->GetSkillSlot();
-			SecondaryTagHandle = ASC->RegisterGameplayTagEvent(SecondaryCooldownTag, EGameplayTagEventType::NewOrRemoved)
-				.AddUObject(this, &UMainHotbarSlotWidget::OnCooldownTagChanged);
-		}
-	}
-
-	bIsSubscribed = true;
-
-	// 구독을 막 걸었을 뿐인데 이미 쿨다운 중일 수 있다(예: 다른 슬롯에서 쓰던 아이템을
-	// 이 슬롯으로 옮겨온 경우) - 놓치지 않도록 지금 상태를 한 번 직접 확인해서 반영한다.
-	if (PrimaryCooldownTag.IsValid())
-	{
-		OnCooldownTagChanged(PrimaryCooldownTag, ASC->GetTagCount(PrimaryCooldownTag));
-	}
-	if (SecondaryCooldownTag.IsValid())
-	{
-		OnCooldownTagChanged(SecondaryCooldownTag, ASC->GetTagCount(SecondaryCooldownTag));
-	}
+	// 핫바는 인벤토리 창을 열면 화면에서 빠졌다가 닫으면 다시 붙는다. 그 사이에 쿨타임이
+	// 끝나거나 시작됐어도 연출하지 않도록, 다시 붙은 뒤 첫 확인은 처음 읽는 것으로 친다.
+	bHasReadCooldown = false;
+	bHasSeenUseCounts = false;
 }
 
-void UMainHotbarSlotWidget::OnCooldownTagChanged(FGameplayTag Tag, int32 NewCount)
+void UMainHotbarSlotWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
-	UAbilitySystemComponent* ASC = CachedASC.Get();
-	if (!ASC)
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	// 커서를 따라다니는 드래그 미리보기는 아이콘만 보여준다.
+	if (bIsDragPreview)
 	{
 		return;
 	}
 
-	const EMainAbilityInputID SkillSlot = (Tag == PrimaryCooldownTag) ? PrimarySkillSlot : SecondarySkillSlot;
-
-	if (NewCount > 0)
+	// 장착 칸 번호는 알림 없이 복제되는 값이라 매 프레임 확인한다.
+	const bool bSelected = IsEquippedSlot();
+	if (!bHasShownSelected || bSelected != bShownSelected)
 	{
-		const FGameplayEffectQuery Query = FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(FGameplayTagContainer(Tag));
+		bHasShownSelected = true;
+		bShownSelected = bSelected;
+		ReceiveSelectedChanged(bSelected);
+	}
 
-		// BP 이벤트에 알려줄 Duration은 "남은 시간"이 아니라 이 쿨다운 이펙트의 실제
-		// 적용된 총 시간이어야 한다 - 나중에 쿨다운 감소 효과가 생겨도 항상 정확하다.
-		float Duration = 0.0f;
-		for (const float D : ASC->GetActiveEffectsDuration(Query))
+	CheckSkillUsed();
+	RefreshCooldowns();
+}
+
+void UMainHotbarSlotWidget::CheckSkillUsed()
+{
+	const AMainPlayerController* PC = Cast<AMainPlayerController>(GetOwningPlayer());
+	if (!PC)
+	{
+		return;
+	}
+
+	// 모든 칸이 횟수를 따라가야, 장착 칸을 바꿨을 때 지난 발동이 다시 재생되지 않는다.
+	for (int32 Skill = 0; Skill < 2; ++Skill)
+	{
+		const int32 Count = PC->GetItemSkillUseCount(Skill);
+		if (bHasSeenUseCounts && Count != SeenUseCounts[Skill] && IsEquippedSlot())
 		{
-			Duration = FMath::Max(Duration, D);
+			ReceiveSkillUsed(Skill == 1);
 		}
-
-		OnSkillCooldownStarted(SkillSlot, Duration);
+		SeenUseCounts[Skill] = Count;
 	}
-	else
+	bHasSeenUseCounts = true;
+}
+
+void UMainHotbarSlotWidget::RefreshCooldowns()
+{
+	if (bIsDragPreview)
 	{
-		OnSkillCooldownEnded(SkillSlot);
+		return;
 	}
-}
 
-float UMainHotbarSlotWidget::GetPrimaryCooldownPercent() const
-{
-	return CalculateCooldownPercent(PrimaryCooldownTag);
-}
+	const APlayerController* PC = GetOwningPlayer();
+	const UAbilitySystemComponent* ASC = PC
+		? UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PC->GetPlayerState<APlayerState>()) : nullptr;
 
-float UMainHotbarSlotWidget::GetSecondaryCooldownPercent() const
-{
-	return CalculateCooldownPercent(SecondaryCooldownTag);
+	float Progress[2] = { -1.0f, -1.0f };
+	int32 Seconds[2] = { 0, 0 };
+	if (ASC)
+	{
+		for (int32 Skill = 0; Skill < 2; ++Skill)
+		{
+			float Remaining = 0.0f;
+			float Duration = 0.0f;
+			// 태그 확인은 싸므로, 쿨타임 중일 때만 남은 시간을 검색한다.
+			const bool bNow = CooldownTags[Skill].IsValid() && ASC->HasMatchingGameplayTag(CooldownTags[Skill])
+				&& FindRemainingTime(*ASC, CooldownTags[Skill], Remaining, Duration);
+			if (bNow)
+			{
+				Progress[Skill] = FMath::Clamp(1.0f - Remaining / Duration, 0.0f, 1.0f);
+				Seconds[Skill] = FMath::CeilToInt(Remaining);
+			}
+
+			if (bHasReadCooldown && bCooling[Skill] && !bNow)
+			{
+				ReceiveSkillReady(Skill == 1);
+			}
+			bCooling[Skill] = bNow;
+		}
+		bHasReadCooldown = true;
+	}
+
+	// 값이 바뀔 때만 BP에 알린다. 쿨타임 중이 아니면 같은 값이라 부르지 않는다.
+	// ASC가 없어도 처음 한 번은 알려서, 이전 아이템의 표시가 남지 않게 한다.
+	if (!bHasSentCooldown || Progress[0] != SentProgress[0] || Progress[1] != SentProgress[1]
+		|| Seconds[0] != SentSeconds[0] || Seconds[1] != SentSeconds[1])
+	{
+		bHasSentCooldown = true;
+		for (int32 Skill = 0; Skill < 2; ++Skill)
+		{
+			SentProgress[Skill] = Progress[Skill];
+			SentSeconds[Skill] = Seconds[Skill];
+		}
+		ReceiveCooldownChanged(Progress[0], Seconds[0], Progress[1], Seconds[1]);
+	}
 }
 
 bool UMainHotbarSlotWidget::IsEquippedSlot() const
 {
 	const UMainInventoryComponent* InventoryComp = Cast<UMainInventoryComponent>(OwningComponent.Get());
 	return InventoryComp && InventoryComp->EquippedSlotIndex == SlotIndex;
-}
-
-float UMainHotbarSlotWidget::CalculateCooldownPercent(const FGameplayTag& Tag) const
-{
-	const UAbilitySystemComponent* ASC = CachedASC.Get();
-	if (!ASC || !Tag.IsValid())
-	{
-		return 0.0f;
-	}
-
-	const FGameplayEffectQuery Query = FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(FGameplayTagContainer(Tag));
-
-	float Remaining = 0.0f;
-	for (const float Time : ASC->GetActiveEffectsTimeRemaining(Query))
-	{
-		Remaining = FMath::Max(Remaining, Time);
-	}
-
-	float TotalDuration = 0.0f;
-	for (const float D : ASC->GetActiveEffectsDuration(Query))
-	{
-		TotalDuration = FMath::Max(TotalDuration, D);
-	}
-
-	if (TotalDuration <= 0.0f)
-	{
-		return 0.0f;
-	}
-
-	return FMath::Clamp(1.0f - (Remaining / TotalDuration), 0.0f, 1.0f);
-}
-
-void UMainHotbarSlotWidget::NativeDestruct()
-{
-	if (UAbilitySystemComponent* ASC = CachedASC.Get())
-	{
-		if (PrimaryCooldownTag.IsValid())
-		{
-			ASC->UnregisterGameplayTagEvent(PrimaryTagHandle, PrimaryCooldownTag);
-		}
-		if (SecondaryCooldownTag.IsValid())
-		{
-			ASC->UnregisterGameplayTagEvent(SecondaryTagHandle, SecondaryCooldownTag);
-		}
-	}
-
-	// 구독을 해제했으니 반드시 false로 되돌려야 한다 - 안 그러면 이 위젯이 나중에
-	// 다시 보여질 때(SetSlotData가 같은 아이템으로 다시 불려도) "이미 구독됨"으로
-	// 착각해서 재구독을 영영 시도하지 않게 된다.
-	bIsSubscribed = false;
-
-	Super::NativeDestruct();
 }

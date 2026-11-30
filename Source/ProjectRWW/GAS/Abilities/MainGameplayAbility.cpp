@@ -5,6 +5,7 @@
 #include "GAS/MainAttributeSet.h"
 #include "GAS/MainGameplayTags.h"
 #include "Player/MainCharacter.h"
+#include "Player/MainPlayerController.h"
 #include "Items/ItemData.h"
 #include "Items/ItemDataManager.h"
 
@@ -183,6 +184,18 @@ bool UMainGameplayAbility::IsStillCasting(const FGameplayAbilityActorInfo* Actor
 	return FPlatformTime::Seconds() < WeaponComp->GetSkillCastEndTimeSeconds();
 }
 
+void UMainGameplayAbility::NotifyLocalSkillUsed(const FGameplayAbilityActorInfo* ActorInfo) const
+{
+	const AMainCharacter* Character = ActorInfo ? Cast<AMainCharacter>(ActorInfo->AvatarActor.Get()) : nullptr;
+	if (Character && Character->IsLocallyControlled())
+	{
+		if (AMainPlayerController* PC = Cast<AMainPlayerController>(Character->GetController()))
+		{
+			PC->AddItemSkillUse(SkillSlot == EMainAbilityInputID::Secondary);
+		}
+	}
+}
+
 bool UMainGameplayAbility::TryCommitSkillActivation(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo)
 {
@@ -216,6 +229,7 @@ bool UMainGameplayAbility::TryCommitSkillActivation(const FGameplayAbilitySpecHa
 
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW] 아이템 스킬 발동: %s"), *GetClass()->GetName());
 	ApplyManaCost(Handle, ActorInfo, ActivationInfo);
+	NotifyLocalSkillUsed(ActorInfo);
 
 	// CastTime은 캐스트 종료 시각 기록(SetSkillCastEndTimeSeconds)이랑 GameplayCue로
 	// 넘겨줄 값(RawMagnitude) 둘 다에 필요해서, 여기서 한 번만 조회해 공유한다.
