@@ -1,0 +1,72 @@
+[
+  {
+    "skillName": "GA_ItemSkill_I_1_Primary",
+    "cooldown": 3.0,
+    "manaCost": 100.0,
+    "castTime": 0.7,
+    "holdTime": 0.0,
+    "tickInterval": 0.0,
+    "params": {
+      "HealAmount": 30.0
+    }
+  },
+  {
+    "skillName": "GA_ItemSkill_I_2_Primary",
+    "cooldown": 3.0,
+    "manaCost": 100.0,
+    "castTime": 1.2,
+    "holdTime": 0.0,
+    "tickInterval": 0.0,
+    "params": {
+      "SpeedMultiplier": 2.0,
+      "EffectDuration": 3.0
+    }
+  },
+  {
+    "skillName": "GA_ItemSkill_I_3_Primary",
+    "cooldown": 5.0,
+    "manaCost": 20.0,
+    "castTime": 0.3,
+    "holdTime": 3.0,
+    "tickInterval": 0.1,
+    "params": {
+      "HealPerTick": 1.0
+    }
+  },
+  {
+    "skillName": "GA_ItemSkill_I_4_Primary",
+    "cooldown": 8.0,
+    "manaCost": 30.0,
+    "castTime": 0.3,
+    "holdTime": 2.0,
+    "tickInterval": 0.0,
+    "params": {
+      "MinSpeed": 2400.0,
+      "MaxSpeed": 6600.0,
+      "SpawnForwardOffset": 80.0,
+      "MaxFlightSeconds": 6.0,
+      "BlastRadius": 750.0,
+      "MaxPushSpeed": 1500.0,
+      "EdgePushRatio": 0.2,
+      "FuseSeconds": 0.3,
+      "UpwardBias": 0.35
+    }
+  },
+  {
+    "skillName": "GA_ItemSkill_I_5_Primary",
+    "cooldown": 0.0,
+    "manaCost": 0.0,
+    "castTime": 0.0,
+    "holdTime": 0.0,
+    "tickInterval": 0.0,
+    "params": {
+      "ZoneRadius": 400.0,
+      "ZoneHeight": 300.0,
+      "ZoneLifeSeconds": 10.0,
+      "RefreshIntervalSeconds": 0.25,
+      "BuffLingerSeconds": 0.6,
+      "MoveSpeedMultiplier": 1.3,
+      "FireRateMultiplier": 1.3
+    }
+  }
+]

@@ -10,6 +10,7 @@
 #include "GAS/MainAttributeSet.h"
 #include "GAS/MainGameplayTags.h"
 #include "NativeGameplayTags.h"
+#include "Net/UnrealNetwork.h"
 #include "Player/MainPlayerController.h"
 #include "Player/MainPlayerState.h"
 
@@ -93,6 +94,13 @@ AItemSkill_I_5_Zone::AItemSkill_I_5_Zone()
 	MeshComponent->SetGenerateOverlapEvents(true);
 }
 
+void AItemSkill_I_5_Zone::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME_CONDITION(AItemSkill_I_5_Zone, ZoneRadius, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(AItemSkill_I_5_Zone, ZoneHeight, COND_InitialOnly);
+}
+
 void AItemSkill_I_5_Zone::BeginPlay()
 {
 	Super::BeginPlay();
@@ -103,8 +111,8 @@ void AItemSkill_I_5_Zone::BeginPlay()
 		MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
 
-	// 메시를 ZoneRadius/ZoneHeight 크기의 원기둥에 맞춘다. 서버와 클라이언트가 같은 클래스 기본값을 쓰므로
-	// 따로 복제하지 않아도 같은 크기로 보인다. 메시가 없으면(BP에서 아직 지정 안 함) 건너뛴다.
+	// 메시를 ZoneRadius/ZoneHeight 크기의 원기둥에 맞춘다. 두 값은 처음 복제될 때 함께 와서 BeginPlay 전에 들어 있다.
+	// 메시가 없으면(BP에서 아직 지정 안 함) 건너뛴다.
 	if (const UStaticMesh* Mesh = MeshComponent->GetStaticMesh())
 	{
 		const FBoxSphereBounds Bounds = Mesh->GetBounds();

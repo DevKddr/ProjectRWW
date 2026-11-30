@@ -1,0 +1,83 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#include "SkillDataManager.h"
+#include "GAS/Abilities/MainGameplayAbility.h"
+#include "JsonObjectConverter.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+void USkillDataManager::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+
+	if (LoadSkills())
+	{
+		UE_LOG(LogTemp, Log, TEXT("[SkillDataManager] 로드 완료: 스킬 %d개"), SkillMap.Num());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("[SkillDataManager] 데이터 로드 실패"));
+	}
+}
+
+void USkillDataManager::Deinitialize()
+{
+	SkillMap.Empty();
+	Super::Deinitialize();
+}
+
+bool USkillDataManager::LoadSkills()
+{
+	const FString FullPath = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/output/skills.json"));
+	FString JsonString;
+	if (!FFileHelper::LoadFileToString(JsonString, *FullPath))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[SkillDataManager] 파일 없음: %s"), *FullPath);
+		return false;
+	}
+
+	TArray<FSkillData> Parsed;
+	if (!FJsonObjectConverter::JsonArrayStringToUStruct(JsonString, &Parsed, 0, 0))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[SkillDataManager] skills.json 파싱 실패"));
+		return false;
+	}
+
+	SkillMap.Empty();
+	for (const FSkillData& Entry : Parsed)
+	{
+		if (SkillMap.Contains(Entry.SkillName))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[SkillDataManager] 스킬 이름 중복(뒤의 것을 사용): %s"), *Entry.SkillName.ToString());
+		}
+		SkillMap.Add(Entry.SkillName, Entry);
+	}
+	return true;
+}
+
+const FSkillData* USkillDataManager::FindSkill(FName SkillName) const
+{
+	return SkillMap.Find(SkillName);
+}
+
+UClass* USkillDataManager::FindSkillClass(FName SkillName) const
+{
+	if (SkillName.IsNone())
+	{
+		return nullptr;
+	}
+
+	if (!SkillMap.Contains(SkillName))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[SkillDataManager] skills.json에 없는 스킬: %s"), *SkillName.ToString());
+		return nullptr;
+	}
+
+	UClass* SkillClass = FindObject<UClass>(nullptr, *FString::Printf(TEXT("/Script/ProjectRWW.%s"), *SkillName.ToString()));
+	if (!SkillClass || !SkillClass->IsChildOf(UMainGameplayAbility::StaticClass()))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[SkillDataManager] 스킬 클래스가 없음: %s"), *SkillName.ToString());
+		return nullptr;
+	}
+	return SkillClass;
+}

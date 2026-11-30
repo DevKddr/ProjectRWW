@@ -14,7 +14,7 @@ public:
 	UGE_ItemSkill_I_3_Effect();
 };
 
-// 응급 치료(Hold): 누르고 있는 동안 tickInterval마다 HP를 회복한다. 틱당 마나 소모는 items.json의 primarySkillManaCost.
+// 응급 치료(Hold): 누르고 있는 동안 tickInterval마다 HP를 회복한다. 틱당 마나 소모는 skills.json의 manaCost.
 UCLASS()
 class PROJECTRWW_API UGA_ItemSkill_I_3_Primary : public UMainHoldGameplayAbility
 {
@@ -25,8 +25,4 @@ public:
 
 protected:
 	virtual void OnHoldTick() override;
-
-	// 밸런싱용 - 틱당 회복량(tickInterval 0.1초 기준 초당 10).
-	UPROPERTY(EditDefaultsOnly, Category = "Effect")
-	float HealPerTick = 1.0f;
 };

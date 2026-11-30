@@ -76,41 +76,11 @@ struct FItemData : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
 	float EquipTime = 0.0f;
 
-	// 이 아이템의 Primary/Secondary 스킬 쿨다운(초)/마나 소모량. 슬롯별로 따로 관리한다 -
-	// 스킬이 없는 슬롯은 0으로 둬도 무해함(UMainGameplayAbility::ConfigureCooldownAndCost가
-	// 0을 받으면 그냥 쿨다운/마나 없는 스킬처럼 동작).
+	// 이 아이템의 주/보조 칸에 붙일 스킬 이름(skills.json의 skillName). 비우면 그 칸에는 스킬이 없다.
+	// 쿨타임, 마나 같은 수치는 아이템이 아니라 skills.json에 스킬마다 있다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float PrimarySkillCooldown = 0.0f;
+	FName PrimarySkill;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float PrimarySkillManaCost = 0.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float SecondarySkillCooldown = 0.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float SecondarySkillManaCost = 0.0f;
-
-	// 이 스킬의 시전(Use) 애니메이션 재생 시간(초). 재생 중엔 같은 스킬을 재발동할 수 없다 -
-	// UMainGameplayAbility::IsStillCasting() 참고.
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float PrimarySkillCastTime = 0.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float SecondarySkillCastTime = 0.0f;
-
-	// 홀드형 스킬(Hold/Charge/Cast)에서 쓴다. 즉시형 스킬은 무시한다. 슬롯별로 따로 관리한다.
-	// Hold는 최대 유지 시간(지나면 자동 종료), Charge는 풀 충전까지의 시간, Cast는 발동까지 눌러야 하는 시간.
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float PrimarySkillHoldTime = 0.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float SecondarySkillHoldTime = 0.0f;
-
-	// Hold 스킬이 효과를 반복하는 간격(초). 0이면 틱 없이 시작/종료만 동작한다.
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float PrimarySkillTickInterval = 0.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
-	float SecondarySkillTickInterval = 0.0f;
+	FName SecondarySkill;
 };

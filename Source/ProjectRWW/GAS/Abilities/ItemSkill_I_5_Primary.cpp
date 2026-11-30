@@ -10,7 +10,6 @@ UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Cooldown_ItemSkill_I_5_Primary, "Cooldown.Item
 UGA_ItemSkill_I_5_Primary::UGA_ItemSkill_I_5_Primary()
 {
 	CooldownTag = TAG_Cooldown_ItemSkill_I_5_Primary;
-	SkillSlot = EMainAbilityInputID::Primary;
 
 	// BP 경로 끝의 "_C"는 Blueprint가 만드는 실제 클래스를 가리키는 규칙이다.
 	ZoneClassPath = TSoftClassPtr<AItemSkill_I_5_Zone>(
@@ -43,10 +42,25 @@ void UGA_ItemSkill_I_5_Primary::ActivateAbility(const FGameplayAbilitySpecHandle
 			// 시전자 발밑(캡슐 절반 높이만큼 아래)에 만든다. 공중에서 쓰면 그 높이에 떠 있게 된다.
 			const FVector FeetLocation = Character->GetActorLocation() - FVector(0.0f, 0.0f, Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 
-			FActorSpawnParameters SpawnParams;
-			SpawnParams.Instigator = Character;
-			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-			World->SpawnActor<AItemSkill_I_5_Zone>(ZoneClass, FeetLocation, FRotator::ZeroRotator, SpawnParams);
+			// 장판 수치. 구조체의 초기값이 JSON에 없을 때의 기본값이다.
+			FItemSkillZoneSettings Zone;
+			Zone.ZoneRadius = FMath::Max(1.0f, GetSkillParam(TEXT("ZoneRadius"), Zone.ZoneRadius));
+			Zone.ZoneHeight = FMath::Max(1.0f, GetSkillParam(TEXT("ZoneHeight"), Zone.ZoneHeight));
+			Zone.ZoneLifeSeconds = FMath::Max(0.1f, GetSkillParam(TEXT("ZoneLifeSeconds"), Zone.ZoneLifeSeconds));
+			Zone.RefreshIntervalSeconds = FMath::Max(0.05f, GetSkillParam(TEXT("RefreshIntervalSeconds"), Zone.RefreshIntervalSeconds));
+			Zone.BuffLingerSeconds = FMath::Max(0.1f, GetSkillParam(TEXT("BuffLingerSeconds"), Zone.BuffLingerSeconds));
+			Zone.MoveSpeedMultiplier = FMath::Max(0.0f, GetSkillParam(TEXT("MoveSpeedMultiplier"), Zone.MoveSpeedMultiplier));
+			Zone.FireRateMultiplier = FMath::Max(0.0f, GetSkillParam(TEXT("FireRateMultiplier"), Zone.FireRateMultiplier));
+
+			// 값을 먼저 넣은 뒤 FinishSpawning으로 확정한다(크기가 처음 복제될 때 함께 전달되게).
+			const FTransform SpawnTransform(FeetLocation);
+			AItemSkill_I_5_Zone* SpawnedZone = World->SpawnActorDeferred<AItemSkill_I_5_Zone>(
+				ZoneClass, SpawnTransform, nullptr, Character, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+			if (SpawnedZone)
+			{
+				SpawnedZone->SetSettings(Zone);
+				SpawnedZone->FinishSpawning(SpawnTransform);
+			}
 		}
 	}
 

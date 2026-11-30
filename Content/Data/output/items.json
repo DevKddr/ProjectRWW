@@ -8,17 +8,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_P_1.T_Icon_P_1",
     "hudIconPath": "/Game/UI/HUD/Icons/P_1.P_1",
     "actorClassPath": "/Game/Weapons/WK-11_Viper/BP_WK-11_Viper.BP_WK-11_Viper_C",
-    "equipTime": 2.03,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 2.03
   },
   {
     "index": "AR_1",
@@ -29,17 +19,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_AR_1.T_Icon_AR_1",
     "hudIconPath": "/Game/UI/HUD/Icons/AR_1.AR_1",
     "actorClassPath": "/Game/Weapons/AK105/BP_AK105.BP_AK105_C",
-    "equipTime": 1.55,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 1.55
   },
   {
     "index": "AR_2",
@@ -50,17 +30,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_AR_2.T_Icon_AR_2",
     "hudIconPath": "/Game/UI/HUD/Icons/AR_2.AR_2",
     "actorClassPath": "/Game/Weapons/TR15/BP_TR15.BP_TR15_C",
-    "equipTime": 2.0,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 2.0
   },
   {
     "index": "SR_1",
@@ -71,17 +41,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_SR_1.T_Icon_SR_1",
     "hudIconPath": "/Game/UI/HUD/Icons/SR_1.SR_1",
     "actorClassPath": "/Game/Weapons/SRM-12/BP_SRM-12.BP_SRM-12_C",
-    "equipTime": 1.8,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 1.8
   },
   {
     "index": "SMG_1",
@@ -92,17 +52,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_SMG_1.T_Icon_SMG_1",
     "hudIconPath": "/Game/UI/HUD/Icons/SMG_1.SMG_1",
     "actorClassPath": "/Game/Weapons/MKR9/BP_MKR9.BP_MKR9_C",
-    "equipTime": 1.13,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 1.13
   },
   {
     "index": "SG_1",
@@ -113,17 +63,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_SG_1.T_Icon_SG_1",
     "hudIconPath": "/Game/UI/HUD/Icons/SG_1.SG_1",
     "actorClassPath": "/Game/Weapons/Herrington_11-87/BP_Herrington_11-87_Police.BP_Herrington_11-87_Police_C",
-    "equipTime": 1.8,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 1.8
   },
   {
     "index": "DMR_1",
@@ -134,17 +74,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_SR_2.T_Icon_SR_2",
     "hudIconPath": "/Game/UI/HUD/Icons/DMR_1.DMR_1",
     "actorClassPath": "/Game/Weapons/MK14EBR/BP_MK14EBR.BP_MK14EBR_C",
-    "equipTime": 1.8,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 1.8
   },
   {
     "index": "SMG_2",
@@ -155,17 +85,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_SMG_2.T_Icon_SMG_2",
     "hudIconPath": "/Game/UI/HUD/Icons/SMG_1.SMG_1",
     "actorClassPath": "/Game/Weapons/MKR9/BP_MKR9.BP_MKR9_C",
-    "equipTime": 1.5,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 1.5
   },
   {
     "index": "MG_1",
@@ -176,17 +96,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_AR_3.T_Icon_AR_3",
     "hudIconPath": "/Game/UI/HUD/Icons/MG_1.MG_1",
     "actorClassPath": "/Game/Weapons/MX68/BP_MX68.BP_MX68_C",
-    "equipTime": 2.0,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 2.0
   },
   {
     "index": "P_2",
@@ -197,17 +107,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_P_2.T_Icon_P_2",
     "hudIconPath": "/Game/UI/HUD/Icons/P_2.P_2",
     "actorClassPath": "/Game/Weapons/R08/BP_R08.BP_R08_C",
-    "equipTime": 2.11,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 2.11
   },
   {
     "index": "SG_2",
@@ -218,17 +118,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_SG_1.T_Icon_SG_1",
     "hudIconPath": "/Game/UI/HUD/Icons/SG_2.SG_2",
     "actorClassPath": "/Game/Weapons/Herrington_11-87/BP_Herrington_11-87.BP_Herrington_11-87_C",
-    "equipTime": 1.8,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 1.8
   },
   {
     "index": "UNARMED",
@@ -239,17 +129,7 @@
     "iconPath": "",
     "hudIconPath": "",
     "actorClassPath": "/Game/Items/Unarmed/BP_Unarmed.BP_Unarmed_C",
-    "equipTime": 1.0,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "equipTime": 1.0
   },
   {
     "index": "I_1",
@@ -261,16 +141,7 @@
     "hudIconPath": "",
     "actorClassPath": "/Game/Items/I_1/BP_I_1.BP_I_1_C",
     "equipTime": 0.5,
-    "primarySkillCooldown": 3.0,
-    "primarySkillManaCost": 100.0,
-    "primarySkillCastTime": 0.7,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 0.0,
-    "secondarySkillHoldTime": 0.0,
-    "primarySkillTickInterval": 0.0,
-    "secondarySkillTickInterval": 0.0
+    "primarySkill": "GA_ItemSkill_I_1_Primary"
   },
   {
     "index": "I_2",
@@ -282,16 +153,7 @@
     "hudIconPath": "",
     "actorClassPath": "/Game/Items/I_2/BP_I_2.BP_I_2_C",
     "equipTime": 0.5,
-    "primarySkillCooldown": 3.0,
-    "primarySkillManaCost": 100.0,
-    "primarySkillCastTime": 1.2,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 0.0,
-    "secondarySkillHoldTime": 0.0,
-    "primarySkillTickInterval": 0.0,
-    "secondarySkillTickInterval": 0.0
+    "primarySkill": "GA_ItemSkill_I_2_Primary"
   },
   {
     "index": "I_3",
@@ -309,16 +171,7 @@
     "hudIconPath": "",
     "actorClassPath": "/Game/Items/I_3/BP_I_3.BP_I_3_C",
     "equipTime": 0.5,
-    "primarySkillCooldown": 5.0,
-    "primarySkillManaCost": 20.0,
-    "primarySkillCastTime": 0.3,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "primarySkill": "GA_ItemSkill_I_3_Primary"
   },
   {
     "index": "I_4",
@@ -336,16 +189,7 @@
     "hudIconPath": "",
     "actorClassPath": "/Game/Items/I_4/BP_I_4.BP_I_4_C",
     "equipTime": 0.5,
-    "primarySkillCooldown": 8.0,
-    "primarySkillManaCost": 30.0,
-    "primarySkillCastTime": 0.3,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 2.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.0,
-    "secondarySkillTickInterval": 0.1
+    "primarySkill": "GA_ItemSkill_I_4_Primary"
   },
   {
     "index": "I_5",
@@ -363,15 +207,19 @@
     "hudIconPath": "",
     "actorClassPath": "/Game/Items/I_5/BP_I_5.BP_I_5_C",
     "equipTime": 0.5,
-    "primarySkillCooldown": 0.0,
-    "primarySkillManaCost": 0.0,
-    "primarySkillCastTime": 0.0,
-    "secondarySkillCooldown": 0.0,
-    "secondarySkillManaCost": 0.0,
-    "secondarySkillCastTime": 0.0,
-    "primarySkillHoldTime": 3.0,
-    "secondarySkillHoldTime": 3.0,
-    "primarySkillTickInterval": 0.1,
-    "secondarySkillTickInterval": 0.1
+    "primarySkill": "GA_ItemSkill_I_5_Primary"
+  },
+  {
+    "index": "I_Test",
+    "category": "Item",
+    "nameKey": "I_1_NAME",
+    "descriptionKey": "I_1_DESC",
+    "rarityId": "Common",
+    "iconPath": "/Game/UI/Icons/T_Icon_I_1.T_Icon_I_1",
+    "hudIconPath": "",
+    "actorClassPath": "/Game/Items/I_1/BP_I_1.BP_I_1_C",
+    "equipTime": 0.5,
+    "primarySkill": "GA_ItemSkill_I_1_Primary",
+    "secondarySkill": "GA_ItemSkill_I_2_Primary"
   }
 ]

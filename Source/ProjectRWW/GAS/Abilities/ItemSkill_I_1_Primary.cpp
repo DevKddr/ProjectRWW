@@ -24,7 +24,6 @@ UGE_ItemSkill_I_1_Effect::UGE_ItemSkill_I_1_Effect()
 UGA_ItemSkill_I_1_Primary::UGA_ItemSkill_I_1_Primary()
 {
 	CooldownTag = TAG_Cooldown_ItemSkill_I_1_Primary;
-	SkillSlot = EMainAbilityInputID::Primary;
 }
 
 void UGA_ItemSkill_I_1_Primary::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -38,7 +37,7 @@ void UGA_ItemSkill_I_1_Primary::ActivateAbility(const FGameplayAbilitySpecHandle
 	// CommitAbility()가 내부적으로 ApplyCooldown()(부모 클래스 오버라이드)을 이미 호출해서
 	// 쿨다운은 여기서 신경 안 써도 된다 - 실제 효과(회복)만 별도로 적용한다.
 	FGameplayEffectSpecHandle SpecHandle = MakeOutgoingGameplayEffectSpec(UGE_ItemSkill_I_1_Effect::StaticClass(), GetAbilityLevel(Handle, ActorInfo));
-	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_ItemSkill_I_1_HealAmount, HealAmount);
+	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_ItemSkill_I_1_HealAmount, FMath::Max(0.0f, GetSkillParam(TEXT("HealAmount"), 30.0f)));
 	ApplyGameplayEffectSpecToOwner(Handle, ActorInfo, ActivationInfo, SpecHandle);
 
 	EndAbility(Handle, ActorInfo, ActivationInfo, false, false);

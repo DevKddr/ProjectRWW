@@ -6,8 +6,7 @@
 #include "GAS/MainGameplayTags.h"
 #include "Player/MainCharacter.h"
 #include "Player/MainPlayerController.h"
-#include "Items/ItemData.h"
-#include "Items/ItemDataManager.h"
+#include "Skills/SkillDataManager.h"
 
 void UMainGameplayAbility::ApplyCooldown(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo) const
@@ -69,63 +68,72 @@ const FGameplayTagContainer* UMainGameplayAbility::GetCooldownTags() const
 	return &CachedCooldownTags;
 }
 
-bool UMainGameplayAbility::GetOwnerItemData(const FGameplayAbilityActorInfo* ActorInfo, FItemData& OutItemData) const
+const FSkillData* UMainGameplayAbility::FindMySkillData(const FGameplayAbilityActorInfo* ActorInfo) const
 {
-	const AMainCharacter* Character = ActorInfo ? Cast<AMainCharacter>(ActorInfo->AvatarActor.Get()) : nullptr;
-	const UMainWeaponComponent* WeaponComp = Character ? Character->WeaponComponent : nullptr;
-	const UGameInstance* GameInstance = WeaponComp && WeaponComp->GetWorld() ? WeaponComp->GetWorld()->GetGameInstance() : nullptr;
-	UItemDataManager* ItemDataManager = GameInstance ? GameInstance->GetSubsystem<UItemDataManager>() : nullptr;
-	return ItemDataManager && WeaponComp && ItemDataManager->GetItemData(WeaponComp->GetActiveItemIndex(), OutItemData);
+	const AActor* Avatar = ActorInfo ? ActorInfo->AvatarActor.Get() : nullptr;
+	const UWorld* World = Avatar ? Avatar->GetWorld() : nullptr;
+	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+	const USkillDataManager* SkillDataManager = GameInstance ? GameInstance->GetSubsystem<USkillDataManager>() : nullptr;
+	return SkillDataManager ? SkillDataManager->FindSkill(GetClass()->GetFName()) : nullptr;
 }
 
 float UMainGameplayAbility::GetCurrentSkillCooldownDuration(const FGameplayAbilityActorInfo* ActorInfo) const
 {
-	FItemData ItemData;
-	if (!GetOwnerItemData(ActorInfo, ItemData))
-	{
-		return 0.0f;
-	}
-	return SkillSlot == EMainAbilityInputID::Primary ? ItemData.PrimarySkillCooldown : ItemData.SecondarySkillCooldown;
+	const FSkillData* Skill = FindMySkillData(ActorInfo);
+	return Skill ? Skill->Cooldown : 0.0f;
 }
 
 float UMainGameplayAbility::GetCurrentSkillManaCost(const FGameplayAbilityActorInfo* ActorInfo) const
 {
-	FItemData ItemData;
-	if (!GetOwnerItemData(ActorInfo, ItemData))
-	{
-		return 0.0f;
-	}
-	return SkillSlot == EMainAbilityInputID::Primary ? ItemData.PrimarySkillManaCost : ItemData.SecondarySkillManaCost;
+	const FSkillData* Skill = FindMySkillData(ActorInfo);
+	return Skill ? Skill->ManaCost : 0.0f;
 }
 
 float UMainGameplayAbility::GetCurrentSkillCastTime(const FGameplayAbilityActorInfo* ActorInfo) const
 {
-	FItemData ItemData;
-	if (!GetOwnerItemData(ActorInfo, ItemData))
-	{
-		return 0.0f;
-	}
-	return SkillSlot == EMainAbilityInputID::Primary ? ItemData.PrimarySkillCastTime : ItemData.SecondarySkillCastTime;
+	const FSkillData* Skill = FindMySkillData(ActorInfo);
+	return Skill ? Skill->CastTime : 0.0f;
 }
 
 float UMainGameplayAbility::GetCurrentSkillHoldTime(const FGameplayAbilityActorInfo* ActorInfo) const
 {
-	FItemData ItemData;
-	if (!GetOwnerItemData(ActorInfo, ItemData))
-	{
-		return 0.0f;
-	}
-	return SkillSlot == EMainAbilityInputID::Primary ? ItemData.PrimarySkillHoldTime : ItemData.SecondarySkillHoldTime;
+	const FSkillData* Skill = FindMySkillData(ActorInfo);
+	return Skill ? Skill->HoldTime : 0.0f;
 }
 
 float UMainGameplayAbility::GetCurrentSkillTickInterval(const FGameplayAbilityActorInfo* ActorInfo) const
 {
-	FItemData ItemData;
-	if (!GetOwnerItemData(ActorInfo, ItemData))
+	const FSkillData* Skill = FindMySkillData(ActorInfo);
+	return Skill ? Skill->TickInterval : 0.0f;
+}
+
+float UMainGameplayAbility::GetSkillParam(FName Key, float DefaultValue) const
+{
+	const FSkillData* Skill = FindMySkillData(CurrentActorInfo);
+	if (const float* Value = Skill ? Skill->Params.Find(Key) : nullptr)
 	{
-		return 0.0f;
+		return *Value;
 	}
-	return SkillSlot == EMainAbilityInputID::Primary ? ItemData.PrimarySkillTickInterval : ItemData.SecondarySkillTickInterval;
+
+	UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW] 스킬 수치 없음(기본값 %.2f 사용): %s.%s"),
+		DefaultValue, *GetClass()->GetName(), *Key.ToString());
+	return DefaultValue;
+}
+
+void UMainGameplayAbility::PreActivate(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo, FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate,
+	const FGameplayEventData* TriggerEventData)
+{
+	if (const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr)
+	{
+		if (const FGameplayAbilitySpec* Spec = ASC->FindAbilitySpecFromHandle(Handle))
+		{
+			SkillSlot = Spec->InputID == static_cast<int32>(EMainAbilityInputID::Secondary)
+				? EMainAbilityInputID::Secondary : EMainAbilityInputID::Primary;
+		}
+	}
+
+	Super::PreActivate(Handle, ActorInfo, ActivationInfo, OnGameplayAbilityEndedDelegate, TriggerEventData);
 }
 
 bool UMainGameplayAbility::HasEnoughMana(const FGameplayAbilityActorInfo* ActorInfo) const

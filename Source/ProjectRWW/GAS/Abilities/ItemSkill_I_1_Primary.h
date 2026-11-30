@@ -24,9 +24,4 @@ public:
 
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
-
-protected:
-	// 밸런싱용 - 나중에 값만 조정하면 된다.
-	UPROPERTY(EditDefaultsOnly, Category = "Effect")
-	float HealAmount = 30.0f;
 };

@@ -33,7 +33,6 @@ UGE_ItemSkill_I_2_Effect::UGE_ItemSkill_I_2_Effect()
 UGA_ItemSkill_I_2_Primary::UGA_ItemSkill_I_2_Primary()
 {
 	CooldownTag = TAG_Cooldown_ItemSkill_I_2_Primary;
-	SkillSlot = EMainAbilityInputID::Primary;
 }
 
 void UGA_ItemSkill_I_2_Primary::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -45,8 +44,8 @@ void UGA_ItemSkill_I_2_Primary::ActivateAbility(const FGameplayAbilitySpecHandle
 	}
 
 	FGameplayEffectSpecHandle SpecHandle = MakeOutgoingGameplayEffectSpec(UGE_ItemSkill_I_2_Effect::StaticClass(), GetAbilityLevel(Handle, ActorInfo));
-	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_ItemSkill_I_2_SpeedMultiplier, SpeedMultiplier);
-	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_ItemSkill_I_2_Duration, EffectDuration);
+	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_ItemSkill_I_2_SpeedMultiplier, FMath::Max(0.0f, GetSkillParam(TEXT("SpeedMultiplier"), 2.0f)));
+	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_ItemSkill_I_2_Duration, FMath::Max(0.1f, GetSkillParam(TEXT("EffectDuration"), 3.0f)));
 	ApplyGameplayEffectSpecToOwner(Handle, ActorInfo, ActivationInfo, SpecHandle);
 
 	EndAbility(Handle, ActorInfo, ActivationInfo, false, false);

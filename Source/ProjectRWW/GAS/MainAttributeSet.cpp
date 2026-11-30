@@ -27,6 +27,23 @@ void UMainAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME_CONDITION_NOTIFY(UMainAttributeSet, FireRateMultiplier, COND_None, REPNOTIFY_Always);
 }
 
+void UMainAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
+{
+	Super::PreAttributeChange(Attribute, NewValue);
+
+	// 클라이언트가 예측으로 먼저 적용한 회복/소모는 PostGameplayEffectExecute를 거치지 않는다.
+	// 값이 바뀌기 직전인 여기서 잘라야, 화면의 체력이 잠깐 최대치를 넘었다가 줄어드는 일이 없다.
+	// 최대값이 아직 복제되지 않은(0) 동안에는 자르지 않는다. 자르면 값이 0이 된다.
+	if (Attribute == GetHealthAttribute() && GetMaxHealth() > 0.0f)
+	{
+		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxHealth());
+	}
+	else if (Attribute == GetManaAttribute() && GetMaxMana() > 0.0f)
+	{
+		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxMana());
+	}
+}
+
 void UMainAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)
 {
 	Super::PostGameplayEffectExecute(Data);

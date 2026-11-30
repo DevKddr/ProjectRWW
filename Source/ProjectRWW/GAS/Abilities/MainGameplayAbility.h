@@ -5,7 +5,7 @@
 #include "Combat/MainWeaponComponent.h"
 #include "MainGameplayAbility.generated.h"
 
-struct FItemData;
+struct FSkillData;
 
 // 아이템 스킬이 전부 이 클래스를 상속한다. 쿨다운은 스킬마다 새 GameplayEffect를 만들지
 // 않고, 여기서 공용 UGE_Cooldown에 각자의 CooldownTag를 동적으로 얹어 적용한다.
@@ -26,6 +26,11 @@ public:
 
 	virtual const FGameplayTagContainer* GetCooldownTags() const override;
 
+	// 같은 스킬 클래스를 주 칸에도 보조 칸에도 붙일 수 있으므로, 어느 칸인지는 부여할 때 받은 입력 번호로 정한다.
+	virtual void PreActivate(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilityActivationInfo ActivationInfo, FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate,
+		const FGameplayEventData* TriggerEventData = nullptr) override;
+
 	// ActivateAbility()는 CanActivateAbility()가 이미 통과된 뒤에만 호출된다 - 즉 쿨다운/
 	// 코스트/태그 요구사항 등으로 인한 발동 거부는 ActivateAbility() 안에서는 절대 못 잡는다
 	// (그 안에 로그를 넣어봤자 이 경우엔 아예 도달하지 않는다). 진짜 거부 지점인 여기서
@@ -33,11 +38,6 @@ public:
 	virtual bool CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayTagContainer* SourceTags = nullptr, const FGameplayTagContainer* TargetTags = nullptr,
 		FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
-
-	// 이 스킬이 Primary/Secondary 중 어느 입력 슬롯용인지 외부(핫바 UI 등)에서 조회할 수
-	// 있게 하는 getter. CDO에서 호출하면 인스턴스화 없이 바로 값을 얻는다.
-	UFUNCTION(BlueprintPure, Category = "Ability")
-	EMainAbilityInputID GetSkillSlot() const { return SkillSlot; }
 
 protected:
 	FGameplayTag CooldownTag;
@@ -47,23 +47,21 @@ protected:
 	// 인스턴스의 GetCooldownTags() 호출이 겹치면 내용이 덮어써질 위험이 있었다.
 	mutable FGameplayTagContainer CachedCooldownTags;
 
-	// 이 스킬이 Primary/Secondary 중 어느 입력 슬롯용인지 - 각 스킬 서브클래스 생성자에서
-	// 고정값으로 설정한다. EquipTime처럼 "클래스 자체가 정하는 값"이라 서버/클라이언트가
-	// 항상 같은 기본값을 컴파일해서 갖고 있고, 런타임에 주입할 필요가 없다.
+	// 지금 이 스킬이 주 칸인지 보조 칸인지. PreActivate가 발동할 때마다 정한다.
 	EMainAbilityInputID SkillSlot = EMainAbilityInputID::Primary;
 
-	// 지금 장착된 아이템의 쿨다운/마나 비용을 그 자리에서 조회한다 - EquipTime/ReloadTime과
-	// 완전히 같은 원리(MainWeaponComponent::ActiveItemIndex가 이미 서버/클라이언트/원격
-	// 클라이언트 모두에 정확히 리플리케이트돼있으므로, 값 자체를 어빌리티에 주입할 필요가 없다).
-	bool GetOwnerItemData(const FGameplayAbilityActorInfo* ActorInfo, FItemData& OutItemData) const;
+	// 이 스킬의 수치(skills.json에서 자기 클래스 이름으로 찾음). 없으면 nullptr.
+	const FSkillData* FindMySkillData(const FGameplayAbilityActorInfo* ActorInfo) const;
+
 	float GetCurrentSkillCooldownDuration(const FGameplayAbilityActorInfo* ActorInfo) const;
 	float GetCurrentSkillManaCost(const FGameplayAbilityActorInfo* ActorInfo) const;
-
-	// 스킬 사용이 끝난 뒤 다른 스킬을 막는 시간(castTime), 홀드형 스킬의 최대 유지/충전 시간(holdTime),
-	// 홀드형 스킬의 틱 간격(tickInterval). 위 두 함수와 같은 방식으로 지금 장착된 아이템의 슬롯 값을 조회한다.
 	float GetCurrentSkillCastTime(const FGameplayAbilityActorInfo* ActorInfo) const;
 	float GetCurrentSkillHoldTime(const FGameplayAbilityActorInfo* ActorInfo) const;
 	float GetCurrentSkillTickInterval(const FGameplayAbilityActorInfo* ActorInfo) const;
+
+	// 스킬마다 다른 효과 수치(skills.json의 params). 없으면 경고를 남기고 DefaultValue.
+	// 발동 중인 스킬 객체에서만 쓴다.
+	float GetSkillParam(FName Key, float DefaultValue) const;
 
 	// 소비하지 않고 확인만 한다 - 쿨다운 커밋 전에 먼저 불러서, 마나 부족이면 쿨다운을
 	// 아예 걸지 않고 취소할 수 있게 한다.

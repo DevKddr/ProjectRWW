@@ -5,6 +5,7 @@
 #include "Player/MainCharacter.h"
 #include "Combat/MainWeaponComponent.h"
 #include "ItemDataManager.h"
+#include "Skills/SkillDataManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Abilities/GameplayAbility.h"
 #include "Player/MainPlayerController.h"
@@ -118,19 +119,12 @@ void UMainInventoryComponent::EquipItem(int32 SlotIndex)
 		// 소유 클라이언트에게만 리플리케이트되어 이 용도로 못 쓴다.
 		WeaponComponent->EquipItemVisual(ItemData.Index);
 
-		// 스킬 클래스는 데이터 필드가 아니라 아이템 코드로 직접 조합해서 찾는다 -
-		// "아이템 코드와 스킬 클래스명은 항상 1:1로 일치시킨다"는 규칙 확정에 따름.
-		// 스킬 없는 슬롯(UNARMED, 스킬 하나뿐인 아이템의 나머지 슬롯 등)은 이 이름의
-		// 클래스가 애초에 존재하지 않아 FindObject가 nullptr을 돌려주고,
-		// GrantItemSkillAbility()가 그 슬롯만 조용히 비워둔다. FindObject를 쓰는
-		// 이유: 이 클래스들은 전부 네이티브 C++라 게임 모듈 로드 시점에 이미
-		// 메모리에 있다 - LoadClass처럼 없는 클래스마다 경고 로그를 남기지 않고
-		// 조용히 nullptr을 반환한다.
-		const FString PrimaryClassPath = FString::Printf(TEXT("/Script/ProjectRWW.GA_ItemSkill_%s_Primary"), *ItemData.Index.ToString());
-		WeaponComponent->GrantItemSkillAbility(FindObject<UClass>(nullptr, *PrimaryClassPath), EMainAbilityInputID::Primary);
-
-		const FString SecondaryClassPath = FString::Printf(TEXT("/Script/ProjectRWW.GA_ItemSkill_%s_Secondary"), *ItemData.Index.ToString());
-		WeaponComponent->GrantItemSkillAbility(FindObject<UClass>(nullptr, *SecondaryClassPath), EMainAbilityInputID::Secondary);
+		// 아이템에 적힌 스킬 이름(skills.json)으로 클래스를 찾아 부여한다. 이름이 없는 칸은 비워 둔다.
+		const USkillDataManager* SkillDataManager = GetWorld()->GetGameInstance()->GetSubsystem<USkillDataManager>();
+		WeaponComponent->GrantItemSkillAbility(
+			SkillDataManager ? SkillDataManager->FindSkillClass(ItemData.PrimarySkill) : nullptr, EMainAbilityInputID::Primary);
+		WeaponComponent->GrantItemSkillAbility(
+			SkillDataManager ? SkillDataManager->FindSkillClass(ItemData.SecondarySkill) : nullptr, EMainAbilityInputID::Secondary);
 	}
 }
 

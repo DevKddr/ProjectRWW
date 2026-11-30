@@ -10,7 +10,6 @@ UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Cooldown_ItemSkill_I_4_Primary, "Cooldown.Item
 UGA_ItemSkill_I_4_Primary::UGA_ItemSkill_I_4_Primary()
 {
 	CooldownTag = TAG_Cooldown_ItemSkill_I_4_Primary;
-	SkillSlot = EMainAbilityInputID::Primary;
 
 	// BP 경로 끝의 "_C"는 Blueprint가 만드는 실제 클래스를 가리키는 규칙이다.
 	ProjectileClassPath = TSoftClassPtr<AItemSkill_I_4_Projectile>(
@@ -41,18 +40,31 @@ void UGA_ItemSkill_I_4_Primary::OnChargeReleased(float ChargeRatio)
 	FRotator ViewRotation;
 	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
 	const FVector Direction = ViewRotation.Vector();
+	const float SpawnForwardOffset = GetSkillParam(TEXT("SpawnForwardOffset"), 80.0f);
 	const FTransform SpawnTransform(ViewRotation, ViewLocation + Direction * SpawnForwardOffset);
 
 	// 충전량 0~1에 따라 처음 속도가 MinSpeed~MaxSpeed로 달라진다.
+	const float MinSpeed = FMath::Max(0.0f, GetSkillParam(TEXT("MinSpeed"), 2400.0f));
+	const float MaxSpeed = FMath::Max(0.0f, GetSkillParam(TEXT("MaxSpeed"), 6600.0f));
 	const float Speed = FMath::Lerp(MinSpeed, MaxSpeed, ChargeRatio);
 
-	// Deferred 스폰: 속도를 먼저 넣은 뒤 FinishSpawning으로 확정한다. 이래야 처음 복제될 때부터 올바른 값이 전달된다.
+	// 폭발 수치. 구조체의 초기값이 JSON에 없을 때의 기본값이다.
+	FItemSkillBlastSettings Blast;
+	Blast.MaxFlightSeconds = FMath::Max(0.1f, GetSkillParam(TEXT("MaxFlightSeconds"), Blast.MaxFlightSeconds));
+	Blast.BlastRadius = FMath::Max(1.0f, GetSkillParam(TEXT("BlastRadius"), Blast.BlastRadius));
+	Blast.MaxPushSpeed = GetSkillParam(TEXT("MaxPushSpeed"), Blast.MaxPushSpeed);
+	Blast.EdgePushRatio = FMath::Clamp(GetSkillParam(TEXT("EdgePushRatio"), Blast.EdgePushRatio), 0.0f, 1.0f);
+	Blast.FuseSeconds = FMath::Max(0.0f, GetSkillParam(TEXT("FuseSeconds"), Blast.FuseSeconds));
+	Blast.UpwardBias = GetSkillParam(TEXT("UpwardBias"), Blast.UpwardBias);
+
+	// Deferred 스폰: 값을 먼저 넣은 뒤 FinishSpawning으로 확정한다. 이래야 처음 복제될 때부터 올바른 값이 전달된다.
 	// Instigator에 던진 본인을 넣는다(투사체가 본인 캡슐에 걸리지 않게 하는 데 쓴다).
 	AItemSkill_I_4_Projectile* Projectile = World->SpawnActorDeferred<AItemSkill_I_4_Projectile>(
 		ProjectileClass, SpawnTransform, nullptr, Character, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (Projectile)
 	{
 		Projectile->SetLaunchSpeed(Speed);
+		Projectile->SetBlastSettings(Blast);
 		Projectile->FinishSpawning(SpawnTransform);
 	}
 }

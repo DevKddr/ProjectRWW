@@ -7,15 +7,15 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "MainInventoryComponent.h"
+#include "ItemDataManager.h"
 #include "Player/MainPlayerController.h"
+#include "Skills/SkillDataManager.h"
 
 namespace
 {
-	// "GA_ItemSkill_<아이템>_<Primary|Secondary>" 어빌리티의 쿨타임 태그. 없으면 빈 태그.
-	FGameplayTag FindCooldownTag(FName ItemIndex, const TCHAR* Suffix)
+	// 스킬 어빌리티 클래스의 쿨타임 태그. 없으면 빈 태그.
+	FGameplayTag FindCooldownTag(const UClass* AbilityClass)
 	{
-		const UClass* AbilityClass = ItemIndex.IsNone() ? nullptr : FindObject<UClass>(nullptr,
-			*FString::Printf(TEXT("/Script/ProjectRWW.GA_ItemSkill_%s_%s"), *ItemIndex.ToString(), Suffix));
 		const UMainGameplayAbility* Ability = AbilityClass ? Cast<UMainGameplayAbility>(AbilityClass->GetDefaultObject()) : nullptr;
 		const FGameplayTagContainer* Tags = Ability ? Ability->GetCooldownTags() : nullptr;
 		return (Tags && Tags->Num() > 0) ? Tags->First() : FGameplayTag();
@@ -51,8 +51,13 @@ void UMainHotbarSlotWidget::SetSlotData(int32 InSlotIndex, const FInventorySlot&
 	bHasShownItem = true;
 	ShownItemIndex = ItemIndex;
 
-	CooldownTags[0] = FindCooldownTag(ItemIndex, TEXT("Primary"));
-	CooldownTags[1] = FindCooldownTag(ItemIndex, TEXT("Secondary"));
+	const UGameInstance* GameInstance = GetGameInstance();
+	const UItemDataManager* ItemDataManager = GameInstance ? GameInstance->GetSubsystem<UItemDataManager>() : nullptr;
+	const USkillDataManager* SkillDataManager = GameInstance ? GameInstance->GetSubsystem<USkillDataManager>() : nullptr;
+	FItemData ItemData;
+	const bool bFound = !ItemIndex.IsNone() && ItemDataManager && SkillDataManager && ItemDataManager->GetItemData(ItemIndex, ItemData);
+	CooldownTags[0] = bFound ? FindCooldownTag(SkillDataManager->FindSkillClass(ItemData.PrimarySkill)) : FGameplayTag();
+	CooldownTags[1] = bFound ? FindCooldownTag(SkillDataManager->FindSkillClass(ItemData.SecondarySkill)) : FGameplayTag();
 	bCooling[0] = false;
 	bCooling[1] = false;
 	bHasReadCooldown = false;

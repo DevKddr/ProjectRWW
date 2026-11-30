@@ -24,13 +24,12 @@ UGE_ItemSkill_I_3_Effect::UGE_ItemSkill_I_3_Effect()
 UGA_ItemSkill_I_3_Primary::UGA_ItemSkill_I_3_Primary()
 {
 	CooldownTag = TAG_Cooldown_ItemSkill_I_3_Primary;
-	SkillSlot = EMainAbilityInputID::Primary;
 }
 
 void UGA_ItemSkill_I_3_Primary::OnHoldTick()
 {
 	// 서버에서만 호출된다(UMainHoldGameplayAbility). 마나 차감은 베이스가 이미 했다.
 	FGameplayEffectSpecHandle SpecHandle = MakeOutgoingGameplayEffectSpec(UGE_ItemSkill_I_3_Effect::StaticClass(), GetAbilityLevel(CurrentSpecHandle, CurrentActorInfo));
-	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_ItemSkill_I_3_HealAmount, HealPerTick);
+	SpecHandle.Data->SetSetByCallerMagnitude(TAG_Data_ItemSkill_I_3_HealAmount, FMath::Max(0.0f, GetSkillParam(TEXT("HealPerTick"), 1.0f)));
 	ApplyGameplayEffectSpecToOwner(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, SpecHandle);
 }
