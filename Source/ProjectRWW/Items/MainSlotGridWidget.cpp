@@ -130,6 +130,7 @@ void UMainSlotGridWidget::BuildSlotWidgets()
 		}
 
 		SlotWidget->OwningComponent = ContainerComponent.Get();
+		SlotWidget->OnHoverChanged.AddUObject(this, &UMainSlotGridWidget::HandleSlotHover);
 
 		const int32 Row = i / Columns;
 		const int32 Column = i % Columns;
@@ -137,4 +138,9 @@ void UMainSlotGridWidget::BuildSlotWidgets()
 
 		SlotWidgets.Add(SlotWidget);
 	}
+}
+
+void UMainSlotGridWidget::HandleSlotHover(int32 SlotIndex, bool bHovered)
+{
+	OnSlotHoverChanged.Broadcast(SlotIndex, bHovered);
 }

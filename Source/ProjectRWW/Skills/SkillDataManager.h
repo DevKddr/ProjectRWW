@@ -24,6 +24,9 @@ public:
 	// 등록되지 않았거나 클래스가 없으면 오류 로그를 남기고 nullptr.
 	UClass* FindSkillClass(FName SkillName) const;
 
+	// 효과 설명. 문장의 {HealAmount} 같은 자리를 이 스킬의 수치로 채운다. 키가 없으면 빈 글자.
+	FText GetSkillDescriptionText(FName SkillName) const;
+
 private:
 	bool LoadSkills();
 

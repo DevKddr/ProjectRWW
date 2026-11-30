@@ -158,14 +158,8 @@
   {
     "index": "I_3",
     "category": "Item",
-    "name": {
-      "ko": "더미 아이템 3",
-      "en": "Dummy Item 3"
-    },
-    "description": {
-      "ko": "인벤토리 테스트용 더미 아이템.",
-      "en": "A dummy item for inventory testing."
-    },
+    "nameKey": "I_3_NAME",
+    "descriptionKey": "I_3_DESC",
     "rarityId": "Common",
     "iconPath": "/Game/UI/Icons/T_Icon_I_3.T_Icon_I_3",
     "hudIconPath": "",
@@ -176,14 +170,8 @@
   {
     "index": "I_4",
     "category": "Item",
-    "name": {
-      "ko": "더미 아이템 4",
-      "en": "Dummy Item 4"
-    },
-    "description": {
-      "ko": "인벤토리 테스트용 더미 아이템.",
-      "en": "A dummy item for inventory testing."
-    },
+    "nameKey": "I_4_NAME",
+    "descriptionKey": "I_4_DESC",
     "rarityId": "Common",
     "iconPath": "/Game/UI/Icons/T_Icon_I_4.T_Icon_I_4",
     "hudIconPath": "",
@@ -194,14 +182,8 @@
   {
     "index": "I_5",
     "category": "Item",
-    "name": {
-      "ko": "더미 아이템 5",
-      "en": "Dummy Item 5"
-    },
-    "description": {
-      "ko": "인벤토리 테스트용 더미 아이템.",
-      "en": "A dummy item for inventory testing."
-    },
+    "nameKey": "I_5_NAME",
+    "descriptionKey": "I_5_DESC",
     "rarityId": "Common",
     "iconPath": "/Game/UI/Icons/T_Icon_I_5.T_Icon_I_5",
     "hudIconPath": "",

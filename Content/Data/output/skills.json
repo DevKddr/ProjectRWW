@@ -1,6 +1,7 @@
 [
   {
     "skillName": "GA_ItemSkill_I_1_Primary",
+    "skillDescriptionKey": "I_1_PRIMARY_DESC",
     "cooldown": 3.0,
     "manaCost": 100.0,
     "castTime": 0.7,
@@ -12,6 +13,7 @@
   },
   {
     "skillName": "GA_ItemSkill_I_2_Primary",
+    "skillDescriptionKey": "I_2_PRIMARY_DESC",
     "cooldown": 3.0,
     "manaCost": 100.0,
     "castTime": 1.2,
@@ -24,6 +26,7 @@
   },
   {
     "skillName": "GA_ItemSkill_I_3_Primary",
+    "skillDescriptionKey": "I_3_PRIMARY_DESC",
     "cooldown": 5.0,
     "manaCost": 20.0,
     "castTime": 0.3,
@@ -35,6 +38,7 @@
   },
   {
     "skillName": "GA_ItemSkill_I_4_Primary",
+    "skillDescriptionKey": "I_4_PRIMARY_DESC",
     "cooldown": 8.0,
     "manaCost": 30.0,
     "castTime": 0.3,
@@ -54,6 +58,7 @@
   },
   {
     "skillName": "GA_ItemSkill_I_5_Primary",
+    "skillDescriptionKey": "I_5_PRIMARY_DESC",
     "cooldown": 0.0,
     "manaCost": 0.0,
     "castTime": 0.0,

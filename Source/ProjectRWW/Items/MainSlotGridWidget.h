@@ -25,6 +25,10 @@ public:
 	// 자신을 만든 컨트롤러가 어떤 클래스인지 전혀 몰라도 된다.
 	void SetContainerComponent(class UMainSlotContainerComponent* InComponent);
 
+	// 이 그리드의 칸에 마우스가 올라가거나 벗어난 것을 그대로 전달한다.
+	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnGridSlotHoverChanged, int32 /*SlotIndex*/, bool /*bHovered*/);
+	FOnGridSlotHoverChanged OnSlotHoverChanged;
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
@@ -67,4 +71,6 @@ protected:
 private:
 	UFUNCTION()
 	void HandleInventoryChanged();
+
+	void HandleSlotHover(int32 SlotIndex, bool bHovered);
 };

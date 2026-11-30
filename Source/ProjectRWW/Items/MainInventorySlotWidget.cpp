@@ -4,6 +4,7 @@
 #include "MainSlotContainerComponent.h"
 #include "MainSlotDragDropOperation.h"
 #include "ItemDataManager.h"
+#include "RarityStyle.h"
 #include "Engine/Texture2D.h"
 #include "Components/Image.h"
 
@@ -14,6 +15,7 @@ void UMainInventorySlotWidget::SetSlotData(int32 InSlotIndex, const FInventorySl
 	SetRenderOpacity(1.0f);
 
 	UTexture2D* Icon = nullptr;
+	FName RarityId;
 	if (!SlotData.IsEmpty())
 	{
 		UItemDataManager* ItemDataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UItemDataManager>() : nullptr;
@@ -21,6 +23,7 @@ void UMainInventorySlotWidget::SetSlotData(int32 InSlotIndex, const FInventorySl
 		if (ItemDataManager && ItemDataManager->GetItemData(SlotData.ItemIndex, ItemData))
 		{
 			Icon = Cast<UTexture2D>(ItemData.IconPath.TryLoad());
+			RarityId = ItemData.RarityId;
 		}
 	}
 
@@ -29,6 +32,8 @@ void UMainInventorySlotWidget::SetSlotData(int32 InSlotIndex, const FInventorySl
 		IconImage->SetBrushFromTexture(Icon);
 		IconImage->SetVisibility(Icon ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
 	}
+
+	ReceiveItemChanged(!SlotData.IsEmpty(), RarityStyle::GetColor(RarityId));
 }
 
 FReply UMainInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
@@ -97,10 +102,39 @@ bool UMainInventorySlotWidget::NativeOnDrop(const FGeometry& InGeometry, const F
 		Source->Server_MoveSlot(SlotOp->SourceSlotIndex, SlotIndex, Dest);
 	}
 
+	// 끌어다 놓은 칸에는 엔진이 마우스 올라감 알림을 다시 보내지 않으므로 직접 켠다.
+	SetHovered(true);
+
 	return true;
 }
 
 void UMainInventorySlotWidget::NativeOnDragCancelled(const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
 {
 	SetRenderOpacity(1.0f);
+}
+
+void UMainInventorySlotWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	// 화면에서 빠질 때는 벗어남 알림이 오지 않았을 수 있어, 다시 붙을 때 강조를 끈다.
+	ReceiveHoverChanged(false);
+}
+
+void UMainInventorySlotWidget::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseEnter(InGeometry, InMouseEvent);
+	SetHovered(true);
+}
+
+void UMainInventorySlotWidget::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseLeave(InMouseEvent);
+	SetHovered(false);
+}
+
+void UMainInventorySlotWidget::SetHovered(bool bHovered)
+{
+	ReceiveHoverChanged(bHovered);
+	OnHoverChanged.Broadcast(SlotIndex, bHovered);
 }

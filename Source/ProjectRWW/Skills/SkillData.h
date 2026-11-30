@@ -15,6 +15,10 @@ struct FSkillData
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
 	FName SkillName;
 
+	// 정보 패널의 효과 설명. 문자열 표 ST_Skills의 키(skills.json의 "skillDescriptionKey").
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
+	FName SkillDescriptionKey;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
 	float Cooldown = 0.0f;
 

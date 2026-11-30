@@ -16,6 +16,10 @@ class PROJECTRWW_API UMainInventorySlotWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
+	// 마우스가 칸에 올라가거나 벗어날 때. 누가 듣는지는 이 위젯이 몰라도 된다.
+	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnSlotHoverChanged, int32 /*SlotIndex*/, bool /*bHovered*/);
+	FOnSlotHoverChanged OnHoverChanged;
+
 	// 이 위젯이 Slots 배열의 몇 번을 나타내는지.
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory")
 	int32 SlotIndex = -1;
@@ -47,12 +51,26 @@ public:
 	bool bIsDragPreview = false;
 
 protected:
+	virtual void NativeConstruct() override;
+	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& InMouseEvent) override;
+
+	// 마우스가 올라가 있는지 바뀔 때. BP는 강조 표시를 켜고 끈다.
+	UFUNCTION(BlueprintImplementableEvent, Category = "Inventory")
+	void ReceiveHoverChanged(bool bHovered);
+
+	// 칸의 내용을 새로 받을 때. 비어 있으면 bHasItem은 false.
+	UFUNCTION(BlueprintImplementableEvent, Category = "Inventory")
+	void ReceiveItemChanged(bool bHasItem, FLinearColor RarityColor);
+
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual void NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation) override;
 	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
 	virtual void NativeOnDragCancelled(const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
 
 private:
+	void SetHovered(bool bHovered);
+
 	// 드래그 시작 시 커서를 따라다닐 비주얼을 만들 때 재사용하기 위해, 마지막으로
 	// 받은 슬롯 데이터를 기억해둔다.
 	FInventorySlot CachedSlotData;
