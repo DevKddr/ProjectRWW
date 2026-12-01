@@ -44,6 +44,6 @@ namespace MainGameplayTags
 	// 퍽 사용 키의 입력 태그. 입력 액션과 어빌리티를 이 태그로 잇는다.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_Perk_Active_1);
 
-	// PA_1 돌진의 연출 큐(분사 파티클).
+	// PA_1 대시를 다른 플레이어에게 보여 주는 연출 큐.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_1);
 }

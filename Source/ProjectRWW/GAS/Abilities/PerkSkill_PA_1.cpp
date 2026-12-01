@@ -68,7 +68,7 @@ void UGA_PerkSkill_PA_1::ActivateAbility(const FGameplayAbilitySpecHandle Handle
 	const APawn* Pawn = Cast<APawn>(ActorInfo->AvatarActor.Get());
 	const FVector Direction = FRotator(0.0f, Pawn->GetControlRotation().Yaw, 0.0f).Vector();
 
-	// 방향 전송과 돌진 연출을 같은 예측 키 안에서 해야, 서버가 되돌려 보낸 파티클이 내 화면에서 두 번 나오지 않는다.
+	// 방향 전송과 돌진을 새 예측 키 하나로 묶는다.
 	FScopedPredictionWindow PredictionWindow(ASC);
 	if (!ActorInfo->IsNetAuthority())
 	{
@@ -128,10 +128,10 @@ void UGA_PerkSkill_PA_1::StartDash(const FVector& Direction)
 	Wait->OnFinish.AddDynamic(this, &UGA_PerkSkill_PA_1::HandleDashTimeElapsed);
 	Wait->ReadyForActivation();
 
-	// 분사 연기와 불꽃은 모두에게 보이는 연출이라 GameplayCue로 알린다. 파티클은 큐 에셋이 정한다.
+	// 다른 플레이어가 보는 연출은 GameplayCue로 알린다. 대시 시간은 RawMagnitude에 담는다.
 	FGameplayCueParameters CueParams;
-	CueParams.Location = Character->GetActorLocation();
-	CueParams.Normal = Direction;
+	CueParams.Instigator = GetAvatarActorFromActorInfo();
+	CueParams.RawMagnitude = Duration;
 	GetAbilitySystemComponentFromActorInfo()->ExecuteGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag(), CueParams);
 
 	// 시야와 화면 연출은 돌진하는 본인에게만 적용한다.
