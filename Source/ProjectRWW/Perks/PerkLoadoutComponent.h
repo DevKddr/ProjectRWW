@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "GameplayTagContainer.h"
+#include "GameplayAbilitySpecHandle.h"
 #include "PerkLoadoutComponent.generated.h"
 
 struct FMainPlayerRecord;
@@ -16,7 +17,8 @@ UENUM(BlueprintType)
 enum class EPerkSlot : uint8
 {
 	Active_1,
-	Passive_1
+	Passive_1,
+	Passive_2
 };
 
 // 장착한 퍽 하나.
@@ -100,6 +102,12 @@ private:
 
 	// 슬롯을 비우거나 바꿀 때 진행 중인 활성화를 끝낸다.
 	void EndActivePerk(EPerkSlot PerkSlot);
+
+	// 서버 전용. 액티브 칸 퍽의 어빌리티를 지급하고, 이전에 지급한 것은 회수한다.
+	void RefreshActivePerkAbility();
+
+	// 서버에서만 쓴다.
+	FGameplayAbilitySpecHandle ActivePerkAbilityHandle;
 
 	// 장착한 것만 담는다. 목록에 없는 슬롯은 빈 칸이다. (TMap은 복제가 안 돼서 배열을 쓴다)
 	UPROPERTY(Replicated)

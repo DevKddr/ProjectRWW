@@ -6,6 +6,7 @@
 #include "GAS/GameplayEffects/GE_Cooldown.h"
 #include "GAS/MainGameplayTags.h"
 #include "AbilitySystemComponent.h"
+#include "Abilities/GameplayAbility.h"
 #include "AbilitySystemGlobals.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -26,6 +27,7 @@ namespace
 			OutType = EPerkType::Active;
 			return true;
 		case EPerkSlot::Passive_1:
+		case EPerkSlot::Passive_2:
 			OutType = EPerkType::Passive;
 			return true;
 		}
@@ -123,6 +125,7 @@ void UPerkLoadoutComponent::LoadFromRecord(const FMainPlayerRecord& Record)
 	DeserializePerkSlots(Record.PerkSlots, PerkSlots);
 
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 로드: %s - [%s]"), *Record.PlayerID, *DescribePerkSlots(PerkSlots));
+	RefreshActivePerkAbility();
 }
 
 void UPerkLoadoutComponent::WriteToRecord(FMainPlayerRecord& Record) const
@@ -170,6 +173,10 @@ bool UPerkLoadoutComponent::EquipPerk(EPerkSlot PerkSlot, FName PerkIndex)
 		Entry->Slot = PerkSlot;
 	}
 	Entry->PerkIndex = PerkIndex;
+	if (PerkSlot == EPerkSlot::Active_1)
+	{
+		RefreshActivePerkAbility();
+	}
 
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 장착: %s - [%s]"), *GetNameSafe(GetOwner()), *DescribePerkSlots(PerkSlots));
 	OnPerkSlotsChanged.Broadcast();
@@ -191,6 +198,10 @@ bool UPerkLoadoutComponent::UnequipPerk(EPerkSlot PerkSlot)
 	}
 
 	EndActivePerk(PerkSlot);
+	if (PerkSlot == EPerkSlot::Active_1)
+	{
+		RefreshActivePerkAbility();
+	}
 
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 해제: %s - [%s]"), *GetNameSafe(GetOwner()), *DescribePerkSlots(PerkSlots));
 	OnPerkSlotsChanged.Broadcast();
@@ -211,6 +222,8 @@ FGameplayTag UPerkLoadoutComponent::GetCooldownTag(EPerkSlot PerkSlot)
 		return MainGameplayTags::Cooldown_Perk_Active_1.GetTag();
 	case EPerkSlot::Passive_1:
 		return MainGameplayTags::Cooldown_Perk_Passive_1.GetTag();
+	case EPerkSlot::Passive_2:
+		return MainGameplayTags::Cooldown_Perk_Passive_2.GetTag();
 	}
 	return FGameplayTag();
 }
@@ -259,6 +272,8 @@ FGameplayTag UPerkLoadoutComponent::GetActiveTag(EPerkSlot PerkSlot)
 		return MainGameplayTags::State_PerkActive_Active_1.GetTag();
 	case EPerkSlot::Passive_1:
 		return MainGameplayTags::State_PerkActive_Passive_1.GetTag();
+	case EPerkSlot::Passive_2:
+		return MainGameplayTags::State_PerkActive_Passive_2.GetTag();
 	}
 	return FGameplayTag();
 }
@@ -360,6 +375,41 @@ void UPerkLoadoutComponent::EndActivePerk(EPerkSlot PerkSlot)
 	{
 		ASC->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(GetActiveTag(PerkSlot)));
 	}
+}
+
+void UPerkLoadoutComponent::RefreshActivePerkAbility()
+{
+	UAbilitySystemComponent* ASC = GetOwnerAbilitySystem(*this);
+	if (!ASC || !GetOwner()->HasAuthority())
+	{
+		return;
+	}
+
+	if (ActivePerkAbilityHandle.IsValid())
+	{
+		ASC->ClearAbility(ActivePerkAbilityHandle);
+		ActivePerkAbilityHandle = FGameplayAbilitySpecHandle();
+	}
+
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UPerkDataManager* PerkDataManager = GameInstance ? GameInstance->GetSubsystem<UPerkDataManager>() : nullptr;
+	FPerkData PerkData;
+	if (!PerkDataManager || !PerkDataManager->GetPerkData(GetEquippedPerk(EPerkSlot::Active_1), PerkData) || PerkData.AbilityClass.IsNone())
+	{
+		return;
+	}
+
+	// skills.json과 같은 규칙: 클래스 이름으로 이 모듈의 C++ 클래스를 찾는다.
+	UClass* AbilityClass = FindObject<UClass>(nullptr, *FString::Printf(TEXT("/Script/ProjectRWW.%s"), *PerkData.AbilityClass.ToString()));
+	if (!AbilityClass || !AbilityClass->IsChildOf(UGameplayAbility::StaticClass()))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[ProjectRWW][Perk] 어빌리티 클래스가 없음: %s"), *PerkData.AbilityClass.ToString());
+		return;
+	}
+
+	FGameplayAbilitySpec Spec(AbilityClass, 1);
+	Spec.GetDynamicSpecSourceTags().AddTag(MainGameplayTags::InputTag_Perk_Active_1.GetTag());
+	ActivePerkAbilityHandle = ASC->GiveAbility(Spec);
 }
 
 void UPerkLoadoutComponent::Server_DebugEquipPerk_Implementation(EPerkSlot PerkSlot, FName PerkIndex)

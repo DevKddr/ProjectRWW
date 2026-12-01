@@ -64,6 +64,7 @@ void UPerkSlotWidget::UpdateIcon(FName PerkIndex)
 	ShownPerkIndex = PerkIndex;
 
 	UTexture2D* Icon = nullptr;
+	FLinearColor AccentColor = DefaultAccentColor;
 	bShownPerkHasDuration = false;
 	bShownPerkHasCooldown = false;
 	if (!PerkIndex.IsNone())
@@ -74,6 +75,16 @@ void UPerkSlotWidget::UpdateIcon(FName PerkIndex)
 		if (PerkDataManager && PerkDataManager->GetPerkData(PerkIndex, PerkData))
 		{
 			Icon = Cast<UTexture2D>(PerkData.IconPath.TryLoad());
+
+			// 데이터의 색은 화면에서 보는 값(sRGB)이라 FColor를 거쳐 바꾼다.
+			if (PerkData.IconColor.Len() == 7 && PerkData.IconColor.StartsWith(TEXT("#")))
+			{
+				AccentColor = FLinearColor(FColor::FromHex(PerkData.IconColor));
+			}
+			else if (!PerkData.IconColor.IsEmpty())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] %s: 색 형식이 #RRGGBB가 아님: %s"), *PerkIndex.ToString(), *PerkData.IconColor);
+			}
 			bShownPerkHasDuration = PerkData.GetActiveDuration() > 0.0f;
 			bShownPerkHasCooldown = PerkData.Cooldown > 0.0f;
 		}
@@ -84,7 +95,7 @@ void UPerkSlotWidget::UpdateIcon(FName PerkIndex)
 		}
 	}
 
-	ReceivePerkChanged(Icon);
+	ReceivePerkChanged(Icon, AccentColor);
 }
 
 void UPerkSlotWidget::UpdateActive(FName PerkIndex)

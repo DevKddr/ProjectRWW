@@ -28,6 +28,7 @@
 #include "MainPlayerState.h"
 #include "AbilitySystemComponent.h"
 #include "GAS/ShieldSystem.h"
+#include "GAS/InputTagAbilitySystemComponent.h"
 
 AMainPlayerController::AMainPlayerController()
 {
@@ -465,6 +466,16 @@ void AMainPlayerController::SetupInputComponent()
 			EnhancedInput->BindAction(ToggleMenuAction, ETriggerEvent::Started, this, &AMainPlayerController::OnToggleMenu);
 		}
 
+		for (const FAbilityInputBinding& Binding : AbilityInputBindings)
+		{
+			if (Binding.InputAction && Binding.InputTag.IsValid())
+			{
+				EnhancedInput->BindAction(Binding.InputAction, ETriggerEvent::Started, this, &AMainPlayerController::OnAbilityInputPressed, Binding.InputTag);
+				EnhancedInput->BindAction(Binding.InputAction, ETriggerEvent::Completed, this, &AMainPlayerController::OnAbilityInputReleased, Binding.InputTag);
+				EnhancedInput->BindAction(Binding.InputAction, ETriggerEvent::Canceled, this, &AMainPlayerController::OnAbilityInputReleased, Binding.InputTag);
+			}
+		}
+
 		for (int32 i = 0; i < HotbarSlotActions.Num(); ++i)
 		{
 			if (HotbarSlotActions[i])
@@ -492,6 +503,42 @@ void AMainPlayerController::OnToggleMap(const FInputActionValue& Value)
 void AMainPlayerController::OnToggleInventory(const FInputActionValue& Value)
 {
 	TogglePanel(EMainUIPanel::Inventory);
+}
+
+void AMainPlayerController::PlayDashScreenEffect(float DurationSeconds)
+{
+	if (HUDWidgetInstance)
+	{
+		HUDWidgetInstance->ReceiveDashStarted(DurationSeconds);
+	}
+}
+
+void AMainPlayerController::OnAbilityInputPressed(FGameplayTag InputTag)
+{
+	// 인벤토리/지도/메뉴를 보는 중에는 어빌리티를 쓰지 않는다.
+	if (ActivePanel != EMainUIPanel::None)
+	{
+		return;
+	}
+	if (UInputTagAbilitySystemComponent* ASC = GetInputTagAbilitySystem())
+	{
+		ASC->AbilityInputTagPressed(InputTag);
+	}
+}
+
+void AMainPlayerController::OnAbilityInputReleased(FGameplayTag InputTag)
+{
+	// 뗌은 패널이 열려도 전달한다(누른 상태가 남지 않게).
+	if (UInputTagAbilitySystemComponent* ASC = GetInputTagAbilitySystem())
+	{
+		ASC->AbilityInputTagReleased(InputTag);
+	}
+}
+
+UInputTagAbilitySystemComponent* AMainPlayerController::GetInputTagAbilitySystem() const
+{
+	const AMainPlayerState* MainPS = GetPlayerState<AMainPlayerState>();
+	return MainPS ? Cast<UInputTagAbilitySystemComponent>(MainPS->GetAbilitySystemComponent()) : nullptr;
 }
 
 void AMainPlayerController::OnToggleMenu(const FInputActionValue& Value)

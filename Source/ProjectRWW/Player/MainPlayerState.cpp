@@ -3,13 +3,14 @@
 #include "AbilitySystemComponent.h"
 #include "GAS/MainAttributeSet.h"
 #include "GAS/MainGameplayTags.h"
+#include "GAS/InputTagAbilitySystemComponent.h"
 #include "GAS/GameplayEffects/GE_HealthRegen.h"
 #include "GAS/GameplayEffects/GE_ManaRegen.h"
 #include "PlayerBaseStat/PlayerStatManager.h"
 
 AMainPlayerState::AMainPlayerState()
 {
-	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
+	AbilitySystemComponent = CreateDefaultSubobject<UInputTagAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
 	AbilitySystemComponent->SetIsReplicated(true);
 	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 

@@ -27,9 +27,13 @@ public:
 protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
-	// 보여줄 퍽이 바뀌었을 때. Icon이 없으면 BP는 빈 칸으로 표시한다.
+	// 퍽 데이터에 색이 없을 때 쓰는 색.
+	UPROPERTY(EditDefaultsOnly, Category = "Perk")
+	FLinearColor DefaultAccentColor = FLinearColor(0.871f, 0.485f, 0.091f);
+
+	// 보여줄 퍽이 바뀌었을 때. Icon이 없으면 BP는 빈 칸으로 표시한다. AccentColor는 그 퍽의 색이다.
 	UFUNCTION(BlueprintImplementableEvent, Category = "Perk")
-	void ReceivePerkChanged(UTexture2D* Icon);
+	void ReceivePerkChanged(UTexture2D* Icon, FLinearColor AccentColor);
 
 	// 쿨타임이 시작될 때 한 번. bPlayUseEffect가 참이면(지속시간 없는 퍽) 발동 연출을 재생한다.
 	UFUNCTION(BlueprintImplementableEvent, Category = "Perk")

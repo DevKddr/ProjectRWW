@@ -36,8 +36,19 @@ struct FPerkData
 	UPROPERTY(BlueprintReadOnly, Category = "Perk")
 	FSoftObjectPath IconPath;
 
+	// 칸 바탕, 바깥 게이지, 발동 효과에 쓰는 색("#RRGGBB"). 비어 있으면 위젯의 기본색을 쓴다.
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	FString IconColor;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Perk")
 	float Cooldown = 0.0f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	float ManaCost = 0.0f;
+
+	// 액티브 칸에 장착하면 지급하는 C++ 어빌리티 클래스 이름(U 접두사 없이). 비어 있으면 지급하지 않는다.
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	FName AbilityClass;
 
 	// 퍽마다 다른 밸런스 수치(이름 -> 값). TryGetParam으로 읽는다.
 	UPROPERTY(BlueprintReadOnly, Category = "Perk")

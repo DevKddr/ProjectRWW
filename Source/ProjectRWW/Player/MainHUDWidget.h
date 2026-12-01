@@ -118,6 +118,10 @@ public:
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void ReceiveSkillProgressChanged(float Ratio);
 
+	// [본인] 돌진 화면 연출(흰 비네팅과 속도선). DurationSeconds는 돌진 시간이며, 그리는 일은 BP 구현부가 한다.
+	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
+	void ReceiveDashStarted(float DurationSeconds);
+
 private:
 	bool bSkillProgressActive = false;
 	float SkillProgressDuration = 0.0f;

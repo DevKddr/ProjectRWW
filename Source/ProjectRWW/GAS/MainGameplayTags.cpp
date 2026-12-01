@@ -45,7 +45,13 @@ namespace MainGameplayTags
 
 	UE_DEFINE_GAMEPLAY_TAG(Cooldown_Perk_Active_1, "Cooldown.Perk.Active_1");
 	UE_DEFINE_GAMEPLAY_TAG(Cooldown_Perk_Passive_1, "Cooldown.Perk.Passive_1");
+	UE_DEFINE_GAMEPLAY_TAG(Cooldown_Perk_Passive_2, "Cooldown.Perk.Passive_2");
 
 	UE_DEFINE_GAMEPLAY_TAG(State_PerkActive_Active_1, "State.PerkActive.Active_1");
 	UE_DEFINE_GAMEPLAY_TAG(State_PerkActive_Passive_1, "State.PerkActive.Passive_1");
+	UE_DEFINE_GAMEPLAY_TAG(State_PerkActive_Passive_2, "State.PerkActive.Passive_2");
+
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_Perk_Active_1, "InputTag.Perk.Active_1");
+
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_1, "GameplayCue.Perk.PA_1");
 }

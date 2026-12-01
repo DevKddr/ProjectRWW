@@ -34,8 +34,16 @@ namespace MainGameplayTags
 	// 퍽 슬롯별 쿨다운 태그. UPerkLoadoutComponent::GetCooldownTag가 슬롯에 맞춰 고른다.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_Perk_Active_1);
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_Perk_Passive_1);
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown_Perk_Passive_2);
 
 	// 퍽 슬롯별 "활성화 중" 태그.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_PerkActive_Active_1);
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_PerkActive_Passive_1);
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_PerkActive_Passive_2);
+
+	// 퍽 사용 키의 입력 태그. 입력 액션과 어빌리티를 이 태그로 잇는다.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_Perk_Active_1);
+
+	// PA_1 돌진의 연출 큐(분사 파티클).
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_1);
 }

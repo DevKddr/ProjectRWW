@@ -5,8 +5,11 @@
     "nameKey": "PA_1_NAME",
     "descriptionKey": "PA_1_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
-    "cooldown": 20.0,
-    "params": { "HealAmount": 40.0 }
+    "iconColor": "#F0B955",
+    "cooldown": 5.0,
+    "manaCost": 500.0,
+    "abilityClass": "GA_PerkSkill_PA_1",
+    "params": { "DashDistance": 600.0, "DashDuration": 0.3, "DashFovAdd": 15.0 }
   },
   {
     "index": "PA_2",
@@ -14,6 +17,7 @@
     "nameKey": "PA_2_NAME",
     "descriptionKey": "PA_2_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 25.0,
     "params": { "Duration": 5.0, "FireRateBonus": 0.3 }
   },
@@ -23,6 +27,7 @@
     "nameKey": "PA_3_NAME",
     "descriptionKey": "PA_3_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 10.0,
     "params": { "DashDistance": 600.0 }
   },
@@ -32,6 +37,7 @@
     "nameKey": "PP_1_NAME",
     "descriptionKey": "PP_1_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 10.0,
     "params": {}
   },
@@ -41,6 +47,7 @@
     "nameKey": "PP_2_NAME",
     "descriptionKey": "PP_2_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 0.0,
     "params": { "Radius": 2000.0 }
   },
@@ -50,6 +57,7 @@
     "nameKey": "PP_3_NAME",
     "descriptionKey": "PP_3_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 0.0,
     "params": { "ExtractTimeScale": 0.5 }
   },
@@ -59,6 +67,7 @@
     "nameKey": "PP_4_NAME",
     "descriptionKey": "PP_4_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 0.0,
     "params": {}
   },
@@ -68,6 +77,7 @@
     "nameKey": "PP_5_NAME",
     "descriptionKey": "PP_5_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 0.0,
     "params": {}
   },
@@ -77,6 +87,7 @@
     "nameKey": "PA_TEST_NAME",
     "descriptionKey": "PA_TEST_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 5.0,
     "params": {}
   },
@@ -86,6 +97,7 @@
     "nameKey": "PP_TEST_NAME",
     "descriptionKey": "PP_TEST_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 0.0,
     "params": { "Duration": 4.0, "RefreshOnReuse": 1.0 }
   },
@@ -95,6 +107,7 @@
     "nameKey": "PP_TEST2_NAME",
     "descriptionKey": "PP_TEST2_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 0.0,
     "params": {}
   }

@@ -7,7 +7,21 @@
 #include "Database/MainPlayerRecord.h"
 #include "Reward/KillNotice.h"
 #include "Perks/PerkLoadoutComponent.h"
+#include "GameplayTagContainer.h"
 #include "MainPlayerController.generated.h"
+
+// 입력 액션 하나와, 그 키가 실행할 어빌리티의 입력 태그.
+USTRUCT(BlueprintType)
+struct FAbilityInputBinding
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<class UInputAction> InputAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (Categories = "InputTag"))
+	FGameplayTag InputTag;
+};
 
 // 인게임에서 키로 여닫는 UI 패널 종류. 한 번에 하나만 열린다.
 // 새 패널(창고 등)이 생기면 여기에 값을 추가하고, .cpp의 HasPanelWidgetClass / OpenPanelWidget /
@@ -45,6 +59,9 @@ public:
 	// Logout()이 탈출 성공 뒤의 접속 종료를 다시 사망으로 처리해 인벤토리를
 	// 덮어쓰지 않도록 막는 가드로 쓰인다.
 	bool bHasExtracted = false;
+
+	// 돌진하는 본인 화면의 HUD 연출을 시작한다. 로컬 전용.
+	void PlayDashScreenEffect(float DurationSeconds);
 
 	// 지금 탈출 지점 콜리전 안에서 타이머가 도는 중인지. OnRep에서 시작 시각을
 	// 자기 시계로 다시 찍는다(재장전의 bIsReloading/ReloadStartTimeSeconds와 동일 정책).
@@ -185,6 +202,12 @@ protected:
 	// 메뉴 키 입력. 메뉴를 열고 닫는다(열려 있는 인벤토리/지도는 자동으로 닫힌다).
 	void OnToggleMenu(const struct FInputActionValue& Value);
 
+	// 어빌리티 키 입력을 태그로 바꿔 ASC에 넘긴다.
+	void OnAbilityInputPressed(FGameplayTag InputTag);
+	void OnAbilityInputReleased(FGameplayTag InputTag);
+
+	class UInputTagAbilitySystemComponent* GetInputTagAbilitySystem() const;
+
 	// --- 패널 관리 ---
 	// 모든 패널(인벤토리/지도/메뉴)의 열기·닫기는 아래 함수를 거친다. 이 함수들은 순수 로컬 UI 상태만
 	// 다루며 RPC/복제와 무관하다. 규칙:
@@ -223,6 +246,10 @@ protected:
 	// Esc 메뉴 토글용 입력 액션(IA_Menu). 에디터에서 지정하고, IMC에 Escape 키를 매핑한다.
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<class UInputAction> ToggleMenuAction;
+
+	// 어빌리티 키 표. 키를 늘릴 때는 여기에 한 줄을 더한다.
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TArray<FAbilityInputBinding> AbilityInputBindings;
 
 	// 인덱스 0~8이 각각 1~9번 핫키에 대응한다. 에디터에서 IA_Hotbar1~9를 순서대로 채워야 함.
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory")
