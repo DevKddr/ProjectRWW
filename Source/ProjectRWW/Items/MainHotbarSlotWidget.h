@@ -20,6 +20,7 @@ public:
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	virtual void NativeDestruct() override;
 
 	// 칸의 아이템이 바뀌었을 때(처음 한 번 포함).
 	UFUNCTION(BlueprintImplementableEvent, Category = "Hotbar")
@@ -38,11 +39,19 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Hotbar")
 	void ReceiveSkillUsed(bool bSecondary);
 
+	// 장착 칸의 스킬 사용이 거부됐을 때.
+	UFUNCTION(BlueprintImplementableEvent, Category = "Hotbar")
+	void ReceiveSkillFailed();
+
 	// 쿨타임이 끝남. BP는 완료 연출을 재생한다.
 	UFUNCTION(BlueprintImplementableEvent, Category = "Hotbar")
 	void ReceiveSkillReady(bool bSecondary);
 
 private:
+	// 컨트롤러가 실패를 알리면, 이 칸이 장착 칸일 때만 BP에 넘긴다.
+	void HandleSkillFailed();
+	FDelegateHandle SkillFailedHandle;
+
 	// 지금 쿨타임 상태를 읽어 BP에 알린다.
 	void RefreshCooldowns();
 

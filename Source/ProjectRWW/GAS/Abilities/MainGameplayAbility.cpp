@@ -53,9 +53,35 @@ bool UMainGameplayAbility::CanActivateAbility(const FGameplayAbilitySpecHandle H
 		// 태그 요구사항 등 GAS 자체의 발동 전제조건 실패는 전부 여기서 잡힌다.
 		UE_LOG(LogTemp, Log, TEXT("[ProjectRWW] 아이템 스킬 발동 실패(CanActivateAbility): %s, 사유 태그: %s"),
 			*GetClass()->GetName(), *FailureTags.ToStringSimple());
+		NotifyLocalSkillFailed(ActorInfo, false);
+		return false;
+	}
+	// 장착 중, 시전 후 대기, 마나는 여기서 막아야 실패 사유를 한 곳에서 알릴 수 있다.
+	if (IsStillEquipping(ActorInfo) || IsStillCasting(ActorInfo))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[ProjectRWW] 아이템 스킬 발동 실패: 장착 중 또는 시전 중 (%s)"), *GetClass()->GetName());
+		NotifyLocalSkillFailed(ActorInfo, false);
+		return false;
+	}
+	if (!HasEnoughMana(ActorInfo))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[ProjectRWW] 아이템 스킬 발동 실패: 마나 부족 (%s)"), *GetClass()->GetName());
+		NotifyLocalSkillFailed(ActorInfo, true);
 		return false;
 	}
 	return true;
+}
+
+void UMainGameplayAbility::NotifyLocalSkillFailed(const FGameplayAbilityActorInfo* ActorInfo, bool bNotEnoughMana) const
+{
+	const AMainCharacter* Character = ActorInfo ? Cast<AMainCharacter>(ActorInfo->AvatarActor.Get()) : nullptr;
+	if (Character && Character->IsLocallyControlled())
+	{
+		if (AMainPlayerController* PC = Cast<AMainPlayerController>(Character->GetController()))
+		{
+			PC->NotifySkillFailed(bNotEnoughMana, false);
+		}
+	}
 }
 
 const FGameplayTagContainer* UMainGameplayAbility::GetCooldownTags() const

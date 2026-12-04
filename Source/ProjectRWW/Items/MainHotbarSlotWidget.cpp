@@ -77,6 +77,30 @@ void UMainHotbarSlotWidget::NativeConstruct()
 	// 끝나거나 시작됐어도 연출하지 않도록, 다시 붙은 뒤 첫 확인은 처음 읽는 것으로 친다.
 	bHasReadCooldown = false;
 	bHasSeenUseCounts = false;
+
+	// 핫바는 화면에서 빠졌다가 다시 붙으므로, 이전 구독을 지우고 다시 등록한다.
+	if (AMainPlayerController* PC = Cast<AMainPlayerController>(GetOwningPlayer()))
+	{
+		PC->OnItemSkillFailed.Remove(SkillFailedHandle);
+		SkillFailedHandle = PC->OnItemSkillFailed.AddUObject(this, &UMainHotbarSlotWidget::HandleSkillFailed);
+	}
+}
+
+void UMainHotbarSlotWidget::NativeDestruct()
+{
+	if (AMainPlayerController* PC = Cast<AMainPlayerController>(GetOwningPlayer()))
+	{
+		PC->OnItemSkillFailed.Remove(SkillFailedHandle);
+	}
+	Super::NativeDestruct();
+}
+
+void UMainHotbarSlotWidget::HandleSkillFailed()
+{
+	if (!bIsDragPreview && IsEquippedSlot())
+	{
+		ReceiveSkillFailed();
+	}
 }
 
 void UMainHotbarSlotWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)

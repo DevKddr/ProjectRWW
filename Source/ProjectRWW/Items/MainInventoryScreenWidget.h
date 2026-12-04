@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "Player/InputBlockingWidget.h"
 #include "MainInventoryScreenWidget.generated.h"
 
 class UTexture2D;
@@ -82,7 +82,7 @@ struct FInventoryItemDetail
 // 인벤토리 창 전체. 핫바 구역(0~8번)과 나머지 구역에 같은 InventoryComponent를 넘기고,
 // 마우스를 올린 칸의 아이템 정보를 BP의 정보 패널에 전달한다. 움직임은 BP의 위젯 애니메이션이 맡는다.
 UCLASS()
-class PROJECTRWW_API UMainInventoryScreenWidget : public UUserWidget
+class PROJECTRWW_API UMainInventoryScreenWidget : public UInputBlockingWidget
 {
 	GENERATED_BODY()
 

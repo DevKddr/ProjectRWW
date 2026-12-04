@@ -122,6 +122,10 @@ public:
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void ReceiveDashStarted(float DurationSeconds);
 
+	// 스킬 사용이 거부됐을 때. 마나 부족이면 마나선, 퍽이면 퍽 칸을 강조한다. 아이템 칸은 핫바가 맡는다.
+	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
+	void ReceiveSkillFailed(bool bNotEnoughMana, bool bPerk);
+
 private:
 	bool bSkillProgressActive = false;
 	float SkillProgressDuration = 0.0f;

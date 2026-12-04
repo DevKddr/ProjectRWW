@@ -10,6 +10,9 @@
 #include "GameplayTagContainer.h"
 #include "MainPlayerController.generated.h"
 
+// 이 화면의 아이템 스킬 사용이 거부된 순간. 핫바 칸이 구독한다.
+DECLARE_MULTICAST_DELEGATE(FOnItemSkillFailed);
+
 // 입력 액션 하나와, 그 키가 실행할 어빌리티의 입력 태그.
 USTRUCT(BlueprintType)
 struct FAbilityInputBinding
@@ -63,6 +66,10 @@ public:
 	// 돌진하는 본인 화면의 HUD 연출을 시작한다. 로컬 전용.
 	void PlayDashScreenEffect(float DurationSeconds);
 
+	// 게임 조작을 막는 위젯이 올라오고 내려갈 때 부른다(UInputBlockingWidget).
+	void AddGameplayInputBlock(const class UUserWidget* Widget);
+	void RemoveGameplayInputBlock(const class UUserWidget* Widget);
+
 	// 지금 탈출 지점 콜리전 안에서 타이머가 도는 중인지. OnRep에서 시작 시각을
 	// 자기 시계로 다시 찍는다(재장전의 bIsReloading/ReloadStartTimeSeconds와 동일 정책).
 	UPROPERTY(ReplicatedUsing = OnRep_IsExtracting)
@@ -114,6 +121,10 @@ public:
 	// 핫바 칸이 이 값이 바뀐 것을 보고 발동 연출을 재생한다. 0 = 주 스킬, 1 = 보조 스킬.
 	void AddItemSkillUse(bool bSecondary) { ++ItemSkillUseCounts[bSecondary ? 1 : 0]; }
 	int32 GetItemSkillUseCount(int32 Skill) const { return ItemSkillUseCounts[Skill]; }
+
+	// 내 화면에서 스킬 사용이 거부됐을 때. 사유와 종류에 따라 HUD와 핫바가 다른 곳을 강조한다. 로컬 전용.
+	void NotifySkillFailed(bool bNotEnoughMana, bool bPerk);
+	FOnItemSkillFailed OnItemSkillFailed;
 
 	UFUNCTION(Server, Reliable)
 	void Server_RequestRespawn();
@@ -236,6 +247,16 @@ public:
 protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<class UInputMappingContext> DefaultMappingContext;
+
+	// 인게임 조작 키. 막는 위젯이 하나라도 있으면 이 컨텍스트를 뺀다.
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<class UInputMappingContext> GameplayMappingContext;
+
+	void SetGameplayMappingEnabled(bool bEnabled);
+	void RefreshGameplayMapping();
+
+	// 지금 조작을 막고 있는 위젯들. 약한 참조라 사라진 위젯은 걸러낼 수 있다.
+	TSet<TWeakObjectPtr<const class UUserWidget>> GameplayInputBlockers;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<class UInputAction> ToggleMapAction;

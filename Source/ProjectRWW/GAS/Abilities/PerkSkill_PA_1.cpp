@@ -37,6 +37,13 @@ bool UGA_PerkSkill_PA_1::CanActivateAbility(const FGameplayAbilitySpecHandle Han
 	// 쿨타임(GetCooldownTags)과 마나(CheckCost)는 부모가 확인한다.
 	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags))
 	{
+		const APawn* FailPawn = ActorInfo ? Cast<APawn>(ActorInfo->AvatarActor.Get()) : nullptr;
+		if (AMainPlayerController* FailPC = FailPawn && FailPawn->IsLocallyControlled() ? Cast<AMainPlayerController>(FailPawn->GetController()) : nullptr)
+		{
+			// 쿨타임이 아닌데 비용이 모자라면 마나 부족이다.
+			const bool bNotEnoughMana = CheckCooldown(Handle, ActorInfo) && !CheckCost(Handle, ActorInfo);
+			FailPC->NotifySkillFailed(bNotEnoughMana, true);
+		}
 		return false;
 	}
 	// bIsDead/bHasExtracted는 서버만 안다. 클라이언트가 먼저 움직였어도 서버가 거절하면 되돌려진다.

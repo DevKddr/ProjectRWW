@@ -437,6 +437,65 @@ void AMainPlayerController::Server_RunDebugAction_Implementation(int32 ActionInd
 #endif
 }
 
+void AMainPlayerController::NotifySkillFailed(bool bNotEnoughMana, bool bPerk)
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+	if (!bPerk)
+	{
+		OnItemSkillFailed.Broadcast();
+	}
+	if (HUDWidgetInstance)
+	{
+		HUDWidgetInstance->ReceiveSkillFailed(bNotEnoughMana, bPerk);
+	}
+}
+
+void AMainPlayerController::SetGameplayMappingEnabled(bool bEnabled)
+{
+	UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
+	if (!Subsystem || !GameplayMappingContext)
+	{
+		return;
+	}
+
+	if (bEnabled)
+	{
+		Subsystem->AddMappingContext(GameplayMappingContext, 0);
+	}
+	else
+	{
+		Subsystem->RemoveMappingContext(GameplayMappingContext);
+	}
+}
+
+void AMainPlayerController::AddGameplayInputBlock(const UUserWidget* Widget)
+{
+	GameplayInputBlockers.Add(Widget);
+	RefreshGameplayMapping();
+}
+
+void AMainPlayerController::RemoveGameplayInputBlock(const UUserWidget* Widget)
+{
+	GameplayInputBlockers.Remove(Widget);
+	RefreshGameplayMapping();
+}
+
+void AMainPlayerController::RefreshGameplayMapping()
+{
+	// 해제를 알리지 못하고 사라진 위젯을 지운다.
+	for (auto It = GameplayInputBlockers.CreateIterator(); It; ++It)
+	{
+		if (!It->IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
+	SetGameplayMappingEnabled(GameplayInputBlockers.IsEmpty());
+}
+
 void AMainPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
@@ -448,6 +507,7 @@ void AMainPlayerController::SetupInputComponent()
 			Subsystem->AddMappingContext(DefaultMappingContext, 0);
 		}
 	}
+	SetGameplayMappingEnabled(true);
 
 	if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(InputComponent))
 	{
