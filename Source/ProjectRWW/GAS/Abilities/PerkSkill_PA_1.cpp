@@ -135,11 +135,11 @@ void UGA_PerkSkill_PA_1::StartDash(const FVector& Direction)
 	Wait->OnFinish.AddDynamic(this, &UGA_PerkSkill_PA_1::HandleDashTimeElapsed);
 	Wait->ReadyForActivation();
 
-	// 다른 플레이어가 보는 연출은 GameplayCue로 알린다. 대시 시간은 RawMagnitude에 담는다.
+	// 다른 플레이어가 보는 연출은 GameplayCue로 알린다. 대시 동안 큐를 켜 두고, EndAbility에서 끈다.
+	// Execute가 아니라 Add를 쓰는 이유: 큐 액터의 OnActive/OnRemove가 효과의 시작과 끝을 맡아서 별도 지연 처리가 필요 없다.
 	FGameplayCueParameters CueParams;
 	CueParams.Instigator = GetAvatarActorFromActorInfo();
-	CueParams.RawMagnitude = Duration;
-	GetAbilitySystemComponentFromActorInfo()->ExecuteGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag(), CueParams);
+	GetAbilitySystemComponentFromActorInfo()->AddGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag(), CueParams);
 
 	// 시야와 화면 연출은 돌진하는 본인에게만 적용한다.
 	AMainPlayerController* PC = Cast<AMainPlayerController>(Character->GetController());
@@ -170,6 +170,11 @@ void UGA_PerkSkill_PA_1::EndAbility(const FGameplayAbilitySpecHandle Handle, con
 	{
 		ASC->AbilityTargetDataSetDelegate(Handle, ActivationInfo.GetActivationPredictionKey()).Remove(DirectionDelegateHandle);
 		DirectionDelegateHandle.Reset();
+	}
+	// 대시 연출 큐를 끈다. 큐를 켠 적이 없는 경우(시작 실패 등)에는 아무 일도 일어나지 않는다.
+	if (ASC)
+	{
+		ASC->RemoveGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag());
 	}
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }

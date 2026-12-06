@@ -9,7 +9,7 @@
     "cooldown": 5.0,
     "manaCost": 500.0,
     "abilityClass": "GA_PerkSkill_PA_1",
-    "params": { "DashDistance": 600.0, "DashDuration": 0.2, "DashFovAdd": 15.0 }
+    "params": { "DashDistance": 500.0, "DashDuration": 0.1, "DashFovAdd": 20.0 }
   },
   {
     "index": "PA_2",
