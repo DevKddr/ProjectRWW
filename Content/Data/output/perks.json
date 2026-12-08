@@ -4,7 +4,7 @@
     "type": "Active",
     "nameKey": "PA_1_NAME",
     "descriptionKey": "PA_1_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconPath": "/Game/UI/Icons/T_Icon_PA_1.T_Icon_PA_1",
     "iconColor": "#F0B955",
     "cooldown": 5.0,
     "manaCost": 500.0,
@@ -18,8 +18,10 @@
     "descriptionKey": "PA_2_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "iconColor": "#F0B955",
-    "cooldown": 25.0,
-    "params": { "Duration": 5.0, "FireRateBonus": 0.3 }
+    "cooldown": 8.0,
+    "manaCost": 500.0,
+    "abilityClass": "GA_PerkSkill_PA_2",
+    "params": { "JumpHeight": 500.0, "JumpDuration": 0.15 }
   },
   {
     "index": "PA_3",

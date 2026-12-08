@@ -5,52 +5,12 @@
 #include "Abilities/GameplayAbilityTargetTypes.h"
 #include "Abilities/Tasks/AbilityTask_ApplyRootMotionConstantForce.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
-#include "Engine/GameInstance.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "GAS/GameplayEffects/GE_Cooldown.h"
-#include "GAS/GameplayEffects/GE_ManaCost.h"
-#include "GAS/MainAttributeSet.h"
 #include "GAS/MainGameplayTags.h"
-#include "Perks/PerkDataManager.h"
-#include "Perks/PerkLoadoutComponent.h"
+#include "Perks/PerkData.h"
 #include "Player/FovEffectCameraModifier.h"
 #include "Player/MainPlayerController.h"
-
-namespace
-{
-	constexpr EPerkSlot DashSlot = EPerkSlot::Active_1;
-}
-
-UGA_PerkSkill_PA_1::UGA_PerkSkill_PA_1()
-{
-	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
-	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalPredicted;
-	// 서버에 이전 발동이 남아 있어도(방향이 도착하지 않은 경우 등) 다음 사용이 막히지 않게 한다.
-	bRetriggerInstancedAbility = true;
-	CooldownTags.AddTag(UPerkLoadoutComponent::GetCooldownTag(DashSlot));
-}
-
-bool UGA_PerkSkill_PA_1::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
-	const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const
-{
-	// 쿨타임(GetCooldownTags)과 마나(CheckCost)는 부모가 확인한다.
-	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags))
-	{
-		const APawn* FailPawn = ActorInfo ? Cast<APawn>(ActorInfo->AvatarActor.Get()) : nullptr;
-		if (AMainPlayerController* FailPC = FailPawn && FailPawn->IsLocallyControlled() ? Cast<AMainPlayerController>(FailPawn->GetController()) : nullptr)
-		{
-			// 쿨타임이 아닌데 비용이 모자라면 마나 부족이다.
-			const bool bNotEnoughMana = CheckCooldown(Handle, ActorInfo) && !CheckCost(Handle, ActorInfo);
-			FailPC->NotifySkillFailed(bNotEnoughMana, true);
-		}
-		return false;
-	}
-	// bIsDead/bHasExtracted는 서버만 안다. 클라이언트가 먼저 움직였어도 서버가 거절하면 되돌려진다.
-	const APawn* Pawn = ActorInfo ? Cast<APawn>(ActorInfo->AvatarActor.Get()) : nullptr;
-	const AMainPlayerController* PC = Pawn ? Cast<AMainPlayerController>(Pawn->GetController()) : nullptr;
-	return PC && !PC->bIsDead && !PC->bHasExtracted;
-}
 
 void UGA_PerkSkill_PA_1::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
@@ -135,11 +95,10 @@ void UGA_PerkSkill_PA_1::StartDash(const FVector& Direction)
 	Wait->OnFinish.AddDynamic(this, &UGA_PerkSkill_PA_1::HandleDashTimeElapsed);
 	Wait->ReadyForActivation();
 
-	// 다른 플레이어가 보는 연출은 GameplayCue로 알린다. 대시 동안 큐를 켜 두고, EndAbility에서 끈다.
-	// Execute가 아니라 Add를 쓰는 이유: 큐 액터의 OnActive/OnRemove가 효과의 시작과 끝을 맡아서 별도 지연 처리가 필요 없다.
+	// 한 번 터지는 연출이라 알리기만 한다. 길이는 큐 블루프린트와 나이아가라가 정한다.
 	FGameplayCueParameters CueParams;
 	CueParams.Instigator = GetAvatarActorFromActorInfo();
-	GetAbilitySystemComponentFromActorInfo()->AddGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag(), CueParams);
+	GetAbilitySystemComponentFromActorInfo()->ExecuteGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag(), CueParams);
 
 	// 시야와 화면 연출은 돌진하는 본인에게만 적용한다.
 	AMainPlayerController* PC = Cast<AMainPlayerController>(Character->GetController());
@@ -171,67 +130,5 @@ void UGA_PerkSkill_PA_1::EndAbility(const FGameplayAbilitySpecHandle Handle, con
 		ASC->AbilityTargetDataSetDelegate(Handle, ActivationInfo.GetActivationPredictionKey()).Remove(DirectionDelegateHandle);
 		DirectionDelegateHandle.Reset();
 	}
-	// 대시 연출 큐를 끈다. 큐를 켠 적이 없는 경우(시작 실패 등)에는 아무 일도 일어나지 않는다.
-	if (ASC)
-	{
-		ASC->RemoveGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag());
-	}
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
-}
-
-const FGameplayTagContainer* UGA_PerkSkill_PA_1::GetCooldownTags() const
-{
-	return &CooldownTags;
-}
-
-void UGA_PerkSkill_PA_1::ApplyCooldown(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
-	const FGameplayAbilityActivationInfo ActivationInfo) const
-{
-	FPerkData PerkData;
-	if (!FindPerkData(ActorInfo, PerkData) || PerkData.Cooldown <= 0.0f)
-	{
-		return;
-	}
-	const FGameplayEffectSpecHandle Spec = MakeOutgoingGameplayEffectSpec(UGE_Cooldown::StaticClass(), GetAbilityLevel(Handle, ActorInfo));
-	if (Spec.IsValid())
-	{
-		Spec.Data->SetSetByCallerMagnitude(MainGameplayTags::Data_Cooldown_Duration.GetTag(), PerkData.Cooldown);
-		Spec.Data->DynamicGrantedTags.AddTag(UPerkLoadoutComponent::GetCooldownTag(DashSlot));
-		ApplyGameplayEffectSpecToOwner(Handle, ActorInfo, ActivationInfo, Spec);
-	}
-}
-
-bool UGA_PerkSkill_PA_1::CheckCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
-	FGameplayTagContainer* OptionalRelevantTags) const
-{
-	const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
-	const UMainAttributeSet* Attributes = ASC ? ASC->GetSet<UMainAttributeSet>() : nullptr;
-	FPerkData PerkData;
-	return Attributes && FindPerkData(ActorInfo, PerkData) && Attributes->GetMana() >= PerkData.ManaCost;
-}
-
-void UGA_PerkSkill_PA_1::ApplyCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
-	const FGameplayAbilityActivationInfo ActivationInfo) const
-{
-	FPerkData PerkData;
-	if (!FindPerkData(ActorInfo, PerkData) || PerkData.ManaCost <= 0.0f)
-	{
-		return;
-	}
-	const FGameplayEffectSpecHandle Spec = MakeOutgoingGameplayEffectSpec(UGE_ManaCost::StaticClass(), GetAbilityLevel(Handle, ActorInfo));
-	if (Spec.IsValid())
-	{
-		Spec.Data->SetSetByCallerMagnitude(MainGameplayTags::Data_ManaCost.GetTag(), -PerkData.ManaCost);
-		ApplyGameplayEffectSpecToOwner(Handle, ActorInfo, ActivationInfo, Spec);
-	}
-}
-
-bool UGA_PerkSkill_PA_1::FindPerkData(const FGameplayAbilityActorInfo* ActorInfo, FPerkData& OutData) const
-{
-	const APawn* Pawn = ActorInfo ? Cast<APawn>(ActorInfo->AvatarActor.Get()) : nullptr;
-	const AController* Controller = Pawn ? Pawn->GetController() : nullptr;
-	const UPerkLoadoutComponent* Loadout = Controller ? Controller->FindComponentByClass<UPerkLoadoutComponent>() : nullptr;
-	const UGameInstance* GameInstance = Pawn ? Pawn->GetGameInstance() : nullptr;
-	const UPerkDataManager* Manager = GameInstance ? GameInstance->GetSubsystem<UPerkDataManager>() : nullptr;
-	return Loadout && Manager && Manager->GetPerkData(Loadout->GetEquippedPerk(DashSlot), OutData);
 }
