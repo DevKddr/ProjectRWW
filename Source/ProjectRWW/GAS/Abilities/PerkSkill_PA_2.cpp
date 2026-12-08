@@ -36,8 +36,12 @@ void UGA_PerkSkill_PA_2::ActivateAbility(const FGameplayAbilitySpecHandle Handle
 	const float Speed = FMath::Sqrt(GravityTime * GravityTime + 2.0f * Gravity * Height) - GravityTime;
 
 	// 미는 동안은 중력을 끄고, 끝난 뒤에는 그 속도를 유지해 중력으로 자연스럽게 느려지게 한다.
+	// 달리던 수평 속도는 그대로 두고 위쪽 속도만 새로 준다. 위쪽은 덮어쓰므로 낙하 중에 써도 높이가 같다.
+	const FVector HorizontalVelocity(Character->GetVelocity().X, Character->GetVelocity().Y, 0.0f);
+	const FVector LaunchVelocity = HorizontalVelocity + FVector(0.0f, 0.0f, Speed);
+
 	UAbilityTask_ApplyRootMotionConstantForce* Force = UAbilityTask_ApplyRootMotionConstantForce::ApplyRootMotionConstantForce(
-		this, TEXT("PerkUpJump"), FVector::UpVector, Speed, Duration, false, nullptr,
+		this, TEXT("PerkUpJump"), LaunchVelocity.GetSafeNormal(), LaunchVelocity.Size(), Duration, false, nullptr,
 		ERootMotionFinishVelocityMode::MaintainLastRootMotionVelocity, FVector::ZeroVector, 0.0f, false);
 	Force->ReadyForActivation();
 

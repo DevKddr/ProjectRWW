@@ -16,7 +16,7 @@
     "type": "Active",
     "nameKey": "PA_2_NAME",
     "descriptionKey": "PA_2_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconPath": "/Game/UI/Icons/T_Icon_PA_2.T_Icon_PA_2",
     "iconColor": "#F0B955",
     "cooldown": 8.0,
     "manaCost": 500.0,
