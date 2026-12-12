@@ -48,4 +48,6 @@ namespace MainGameplayTags
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_1);
 	// PA_2 수직 점프를 다른 플레이어에게 보여 주는 연출 큐.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_2);
+	// PA_3 탐지 파장 연출 큐.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_3);
 }

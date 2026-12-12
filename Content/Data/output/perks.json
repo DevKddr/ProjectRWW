@@ -31,7 +31,9 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "iconColor": "#F0B955",
     "cooldown": 10.0,
-    "params": { "DashDistance": 600.0 }
+    "manaCost": 500.0,
+    "abilityClass": "GA_PerkSkill_PA_3",
+    "params": { "ScanRange": 2000.0 }
   },
   {
     "index": "PP_1",
