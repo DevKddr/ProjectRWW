@@ -17,6 +17,8 @@
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Items/ItemDataManager.h"
+#include "Combat/HitFeedbackComponent.h"
+#include "Player/MainCharacter.h"
 #include "Items/MainInventoryComponent.h"
 #include "Items/MainInventoryScreenWidget.h"
 #include "Items/MainSlotGridWidget.h"
@@ -34,6 +36,7 @@ AMainPlayerController::AMainPlayerController()
 {
 	InventoryComponent = CreateDefaultSubobject<UMainInventoryComponent>(TEXT("InventoryComponent"));
 	PerkLoadoutComponent = CreateDefaultSubobject<UPerkLoadoutComponent>(TEXT("PerkLoadoutComponent"));
+	HitFeedbackComponent = CreateDefaultSubobject<UHitFeedbackComponent>(TEXT("HitFeedbackComponent"));
 }
 
 void AMainPlayerController::PostInitializeComponents()
@@ -114,6 +117,11 @@ void AMainPlayerController::ClientRestart_Implementation(APawn* NewPawn)
 		}
 	}
 
+	if (IsLocalController())
+	{
+		HitFeedbackComponent->StartFeedback();
+	}
+
 	// 줍기 마커도 HUD와 생명주기를 같이한다. 나중에 추가된 위젯이 위에 그려지므로 HUD 위에,
 	// 인벤토리/지도 창(사용자가 나중에 여는 것) 아래에 놓인다.
 	if (IsLocalController() && InteractionHUDWidgetClass)
@@ -150,6 +158,8 @@ void AMainPlayerController::CloseAllGameplayUI()
 	// 드래그 중에 어떤 UI든 강제로 닫힐 수 있는 지점(사망, 나중엔 창고 닫기 등)이라
 	// 맨 앞에서 한 번에 처리한다. 드래그 중이 아니면 아무 일도 안 하니 항상 호출해도 안전하다.
 	UWidgetBlueprintLibrary::CancelDragDrop();
+
+	HitFeedbackComponent->StopFeedback();
 
 	if (HUDWidgetInstance)
 	{
@@ -207,6 +217,41 @@ void AMainPlayerController::Client_OnDamaged_Implementation(const FVector_NetQua
 	{
 		HUDWidgetInstance->ReceiveDamaged(SourceLocation, Damage, bHeadshot);
 	}
+}
+
+void AMainPlayerController::Client_OnHealthDamaged_Implementation(const FVector_NetQuantize& SourceLocation)
+{
+	HitFeedbackComponent->NotifyHealthDamaged(SourceLocation);
+}
+
+void AMainPlayerController::RWW_HitTest()
+{
+	Server_DebugHit(HitFeedbackComponent->GetDebugHitDamage(), FMath::FRandRange(-180.0f, 180.0f));
+}
+
+void AMainPlayerController::RWW_HitBurst()
+{
+	HitFeedbackComponent->ToggleDebugBurst();
+}
+
+void AMainPlayerController::RWW_HitHeal()
+{
+	HitFeedbackComponent->StopDebugBurst();
+	Server_RunDebugAction(2); // 체력/마나 가득 채우기
+}
+
+void AMainPlayerController::Server_DebugHit_Implementation(float Damage, float SourceYawOffset)
+{
+#if !UE_BUILD_SHIPPING
+	if (AMainCharacter* ControlledCharacter = Cast<AMainCharacter>(GetPawn()))
+	{
+		const FRotator SourceRotation(0.0f, GetControlRotation().Yaw + SourceYawOffset, 0.0f);
+		ControlledCharacter->DebugDamageSource = ControlledCharacter->GetActorLocation() + SourceRotation.Vector() * 1000.0f;
+		UGameplayStatics::ApplyDamage(ControlledCharacter, Damage, this, ControlledCharacter, UDamageType::StaticClass());
+		// 이 피해로 죽었어도 객체는 남아 있으므로 되돌려 둔다.
+		ControlledCharacter->DebugDamageSource.Reset();
+	}
+#endif
 }
 
 void AMainPlayerController::Client_OnKillConfirmed_Implementation(const FKillNotice& Notice)
@@ -408,7 +453,16 @@ void AMainPlayerController::Server_RunDebugAction_Implementation(int32 ActionInd
 	{
 		// 사망하면 폰이 바뀔 수 있어 위치를 먼저 구한다. 정면에서 맞은 것으로 표시된다.
 		const FVector SourceLocation = ControlledPawn->GetActorLocation() + ControlledPawn->GetActorForwardVector() * 100.0f;
+		AMainCharacter* DebugCharacter = Cast<AMainCharacter>(ControlledPawn);
+		if (DebugCharacter)
+		{
+			DebugCharacter->DebugDamageSource = SourceLocation;
+		}
 		UGameplayStatics::ApplyDamage(ControlledPawn, 10.0f, this, ControlledPawn, UDamageType::StaticClass());
+		if (DebugCharacter)
+		{
+			DebugCharacter->DebugDamageSource.Reset();
+		}
 		// 총에 맞을 때와 같은 피격 알림(소리, 방향 표시).
 		Client_OnDamaged(SourceLocation, 10.0f, false);
 		break;

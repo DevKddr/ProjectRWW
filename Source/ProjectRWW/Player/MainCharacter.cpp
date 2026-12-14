@@ -501,12 +501,26 @@ void AMainCharacter::OnTakeAnyDamage_GAS(AActor* DamagedActor, float Damage, con
 	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
 	Context.AddInstigator(InstigatedBy, DamageCauser);
 
+	const float HealthBefore = MainPS->GetMainAttributeSet() ? MainPS->GetMainAttributeSet()->GetHealth() : 0.0f;
+
 	FGameplayEffectSpecHandle DamageSpec = ASC->MakeOutgoingSpec(UGE_Damage::StaticClass(), 1.0f, Context);
 	DamageSpec.Data->SetSetByCallerMagnitude(MainGameplayTags::Data_Damage.GetTag(), Damage);
 	ASC->ApplyGameplayEffectSpecToSelf(*DamageSpec.Data);
 
 	// 체력이 바뀐 이 프레임에 바로 클라이언트로 복제하도록 요청한다(복제 빈도 설정과 별개의 안전망).
 	MainPS->ForceNetUpdate();
+
+	// 보호막이 전부 흡수한 피해는 연출하지 않는다. 이 피해로 죽었으면 컨트롤러가 이미 분리되어 건너뛴다.
+	const float HealthAfter = MainPS->GetMainAttributeSet() ? MainPS->GetMainAttributeSet()->GetHealth() : 0.0f;
+	if (HealthAfter < HealthBefore)
+	{
+		if (AMainPlayerController* VictimPC = Cast<AMainPlayerController>(GetController()))
+		{
+			const AActor* SourceActor = InstigatedBy && InstigatedBy->GetPawn() ? InstigatedBy->GetPawn() : DamageCauser;
+			const FVector SourceLocation = DebugDamageSource.Get(SourceActor ? SourceActor->GetActorLocation() : GetActorLocation());
+			VictimPC->Client_OnHealthDamaged(SourceLocation);
+		}
+	}
 
 	// 회복 지연 태그 - HPRegenDelay초 뒤 자동 만료된다. 연속으로 맞으면 매번 새 인스턴스가
 	// 걸리는데(스택 안 함), 각자 독립적으로 만료되므로 결과적으로 "마지막 피격 후

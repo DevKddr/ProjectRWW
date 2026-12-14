@@ -38,6 +38,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "GAS")
 	class UMainAttributeSet* GetMainAttributeSet() const;
 
+	// 디버그 피격(RWW_HitTest)에서만 피해 방향을 지정한다. 서버에서 ApplyDamage 동안만 값이 있다.
+	TOptional<FVector> DebugDamageSource;
+
 	// 지금 달리기(Sprint) 중인지. 이동 컴포넌트의 스프린트 상태를 그대로 읽는다. 서버는 클라이언트가 이동 패킷에
 	// 실어 보낸 값을 검증 없이 그대로 쓴다(이전 RPC 방식도 검증은 없었다) - 서버 판정에 쓸 때 이 점에 유의.
 	UFUNCTION(BlueprintPure, Category = "Movement")

@@ -103,6 +103,29 @@ public:
 	UFUNCTION(Client, Unreliable)
 	void Client_OnDamaged(const FVector_NetQuantize& SourceLocation, float Damage, bool bHeadshot);
 
+	// 서버 -> 맞은 사람: 실제 체력이 줄었다(총알, 스킬 등 모든 피해 경로). 화면 피격 연출용.
+	// 방향이 없는 피해는 SourceLocation이 맞은 사람의 위치다.
+	UFUNCTION(Client, Unreliable)
+	void Client_OnHealthDamaged(const FVector_NetQuantize& SourceLocation);
+
+	// 로컬 화면의 피격 연출(비네트, 방향 표시, 저체력 경고, 채도 감소).
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HitFeedback")
+	TObjectPtr<class UHitFeedbackComponent> HitFeedbackComponent;
+
+	// 디버그용: 피격 연출 확인. 단발 / 연속(다시 입력하면 중지) / 회복.
+	UFUNCTION(Exec)
+	void RWW_HitTest();
+
+	UFUNCTION(Exec)
+	void RWW_HitBurst();
+
+	UFUNCTION(Exec)
+	void RWW_HitHeal();
+
+	// 디버그용: 내 시점 기준 SourceYawOffset 방향에서 맞은 것으로 피해를 준다. 출시 빌드에서는 동작하지 않는다.
+	UFUNCTION(Server, Reliable)
+	void Server_DebugHit(float Damage, float SourceYawOffset);
+
 	// 서버 -> 킬한 사람: "네가 죽였다" + 처치 결과.
 	// 화면 표시용이라 유실돼도 게임에 영향이 없어 Unreliable로 보낸다.
 	UFUNCTION(Client, Unreliable)
