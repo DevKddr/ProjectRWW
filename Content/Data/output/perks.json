@@ -30,10 +30,22 @@
     "descriptionKey": "PA_3_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PA_3.T_Icon_PA_3",
     "iconColor": "#F0B955",
+    "cooldown": 30.0,
+    "manaCost": 200.0,
+    "abilityClass": "GA_PerkSkill_PA_3",
+    "params": { "ScanRange": 3000.0, "RevealDuration": 2.0 }
+  },
+  {
+    "index": "PA_4",
+    "type": "Active",
+    "nameKey": "PA_4_NAME",
+    "descriptionKey": "PA_4_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconColor": "#F0B955",
     "cooldown": 0.0,
     "manaCost": 0.0,
-    "abilityClass": "GA_PerkSkill_PA_3",
-    "params": { "ScanRange": 2000.0, "RevealDuration": 2.0 }
+    "abilityClass": "GA_PerkSkill_PA_4",
+    "params": { "ShieldAmount": 30.0, "ShieldDuration": 10.0 }
   },
   {
     "index": "PP_1",

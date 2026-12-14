@@ -383,8 +383,8 @@ void AMainPlayerController::OnDebugNextKey()
 {
 	DebugActionIndex = (DebugActionIndex + 1) % DebugActionCount;
 
-	static const TCHAR* ActionNames[DebugActionCount] = { TEXT("자신에게 데미지 50"), TEXT("자신 즉시 사망"), TEXT("체력/마나 가득 채우기"), TEXT("영구 보호막 25"), TEXT("10초 보호막 25") };
-	const FString Message = FString::Printf(TEXT("[디버그] F9 동작 %d: %s"), DebugActionIndex, ActionNames[DebugActionIndex]);
+	static const TCHAR* ActionNames[DebugActionCount] = { TEXT("자신에게 데미지 10"), TEXT("자신 즉시 사망"), TEXT("체력/마나 가득 채우기"), TEXT("영구 보호막 25"), TEXT("10초 보호막 25") };
+	const FString Message = FString::Printf(TEXT("[디버그] F7 동작 %d: %s"), DebugActionIndex, ActionNames[DebugActionIndex]);
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW]%s"), *Message);
 	if (GEngine)
 	{
@@ -404,9 +404,15 @@ void AMainPlayerController::Server_RunDebugAction_Implementation(int32 ActionInd
 
 	switch (ActionIndex)
 	{
-	case 0: // 자신에게 데미지 50 - 실제 피격과 같은 경로(TakeAnyDamage → OnTakeAnyDamage_GAS)를 탄다.
-		UGameplayStatics::ApplyDamage(ControlledPawn, 50.0f, this, ControlledPawn, UDamageType::StaticClass());
+	case 0: // 자신에게 데미지 10 -실제 피격과 같은 경로(TakeAnyDamage → OnTakeAnyDamage_GAS)를 탄다.
+	{
+		// 사망하면 폰이 바뀔 수 있어 위치를 먼저 구한다. 정면에서 맞은 것으로 표시된다.
+		const FVector SourceLocation = ControlledPawn->GetActorLocation() + ControlledPawn->GetActorForwardVector() * 100.0f;
+		UGameplayStatics::ApplyDamage(ControlledPawn, 10.0f, this, ControlledPawn, UDamageType::StaticClass());
+		// 총에 맞을 때와 같은 피격 알림(소리, 방향 표시).
+		Client_OnDamaged(SourceLocation, 10.0f, false);
 		break;
+	}
 
 	case 1: // 자신 즉시 사망 - 충분히 큰 데미지로 사망 경로(HandlePlayerDeath)를 그대로 태운다.
 		UGameplayStatics::ApplyDamage(ControlledPawn, 100000.0f, this, ControlledPawn, UDamageType::StaticClass());
@@ -549,7 +555,7 @@ void AMainPlayerController::SetupInputComponent()
 	// 디버그 키. Enhanced Input 에셋 없이 키를 직접 묶는다(출시 빌드에는 포함되지 않음).
 	if (InputComponent)
 	{
-		InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AMainPlayerController::OnDebugRunKey);
+		InputComponent->BindKey(EKeys::F7, IE_Pressed, this, &AMainPlayerController::OnDebugRunKey);
 		InputComponent->BindKey(EKeys::F10, IE_Pressed, this, &AMainPlayerController::OnDebugNextKey);
 	}
 #endif

@@ -52,4 +52,6 @@ namespace MainGameplayTags
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_3);
 	// PA_3 파장이 적에게 닿을 때마다 시전자에게 나는 소리 큐.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_3_Ping);
+	// PA_4 보호막 시전 소리 큐.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_4);
 }
