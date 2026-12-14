@@ -2,6 +2,7 @@
 
 #include "GCN_PerkSkill_PA_3.h"
 #include "Components/PostProcessComponent.h"
+#include "GAS/Abilities/PerkSkill_PA_3.h"
 #include "GameFramework/Pawn.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -33,9 +34,9 @@ bool AGCN_PerkSkill_PA_3::OnExecute_Implementation(AActor* Target, const FGamepl
 		PostProcess->Settings.WeightedBlendables.Array.Add(FWeightedBlendable(1.0f, ScanMID));
 	}
 
-	// 범위를 넘어 꼬리 길이의 2배만큼 더 키워 잔상이 서서히 사라지게 한다.
+	// 범위보다 조금 더 키워 잔상이 서서히 사라지게 한다. 붉은 표시 시점도 같은 값을 쓴다.
 	CurrentRadius = 0.0f;
-	EndRadius = Parameters.RawMagnitude + ScanMID->K2_GetScalarParameterValue(TEXT("TrailLength")) * 2.0f;
+	EndRadius = Parameters.RawMagnitude * UGA_PerkSkill_PA_3::WaveReachScale;
 
 	// 중심은 쓴 순간의 위치에 고정한다. 캐릭터를 따라오지 않는다.
 	ScanMID->SetVectorParameterValue(TEXT("Origin"), FLinearColor(Target->GetActorLocation()));

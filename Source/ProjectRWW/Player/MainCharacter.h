@@ -56,6 +56,10 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	TObjectPtr<class UInteractionComponent> InteractionComponent;
 
+	// 지정한 대상을 내 화면에 붉게 보여 준다.
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Reveal")
+	TObjectPtr<class UEnemyRevealComponent> EnemyRevealComponent;
+
 	// 아래 이벤트들은 Kinemation Tactical Shooter Pack 애니메이션 컴포넌트를 실제로
 	// 구동하는 지점이다. C++은 "언제 뭐가 바뀌었는지"만 알려주고, 그 값으로 서드파티
 	// BP 컴포넌트(AC_RecoilAnimation 등)의 함수를 부르는 건 BP_MainCharacter 쪽

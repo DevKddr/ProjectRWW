@@ -28,12 +28,12 @@
     "type": "Active",
     "nameKey": "PA_3_NAME",
     "descriptionKey": "PA_3_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconPath": "/Game/UI/Icons/T_Icon_PA_3.T_Icon_PA_3",
     "iconColor": "#F0B955",
-    "cooldown": 10.0,
-    "manaCost": 500.0,
+    "cooldown": 0.0,
+    "manaCost": 0.0,
     "abilityClass": "GA_PerkSkill_PA_3",
-    "params": { "ScanRange": 2000.0 }
+    "params": { "ScanRange": 2000.0, "RevealDuration": 2.0 }
   },
   {
     "index": "PP_1",

@@ -9,6 +9,7 @@
 #include "Combat/MainWeaponComponent.h"
 #include "Player/PlayerMovementComponent.h"
 #include "Items/InteractionComponent.h"
+#include "Perks/EnemyRevealComponent.h"
 #include "Core/MainGameMode.h"
 #include "Core/MainGameInstance.h"
 #include "Net/UnrealNetwork.h"
@@ -51,6 +52,7 @@ AMainCharacter::AMainCharacter(const FObjectInitializer& ObjectInitializer)
 
 	WeaponComponent = CreateDefaultSubobject<UMainWeaponComponent>(TEXT("WeaponComponent"));
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("InteractionComponent"));
+	EnemyRevealComponent = CreateDefaultSubobject<UEnemyRevealComponent>(TEXT("EnemyRevealComponent"));
 }
 
 void AMainCharacter::OnFire(const FInputActionValue& Value)
