@@ -10,6 +10,7 @@
 #include "Player/PlayerMovementComponent.h"
 #include "Items/InteractionComponent.h"
 #include "Perks/EnemyRevealComponent.h"
+#include "Perks/PerkSkill_PP_1.h"
 #include "Core/MainGameMode.h"
 #include "Core/MainGameInstance.h"
 #include "Net/UnrealNetwork.h"
@@ -482,6 +483,16 @@ void AMainCharacter::HandleAttributeDeath(AActor* Avatar, AController* Killer)
 	{
 		GameMode->HandlePlayerDeath(Cast<APlayerController>(GetController()), Killer);
 	}
+}
+
+float AMainCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	// 퍽은 서버만 판단한다. 막으면 0을 돌려줘서 호출한 쪽(무기)도 막혔음을 안다.
+	if (HasAuthority() && DamageAmount > 0.0f && PerkSkill_PP_1::TryBlock(*this, DamageEvent, DamageCauser))
+	{
+		return 0.0f;
+	}
+	return Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 }
 
 void AMainCharacter::OnTakeAnyDamage_GAS(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser)

@@ -214,6 +214,17 @@ FName UPerkLoadoutComponent::GetEquippedPerk(EPerkSlot PerkSlot) const
 	return Entry ? Entry->PerkIndex : FName();
 }
 
+bool UPerkLoadoutComponent::FindEquippedSlot(FName PerkIndex, EPerkSlot& OutSlot) const
+{
+	const FPerkSlotEntry* Entry = PerkSlots.FindByPredicate([PerkIndex](const FPerkSlotEntry& Candidate) { return Candidate.PerkIndex == PerkIndex; });
+	if (!Entry)
+	{
+		return false;
+	}
+	OutSlot = Entry->Slot;
+	return true;
+}
+
 FGameplayTag UPerkLoadoutComponent::GetCooldownTag(EPerkSlot PerkSlot)
 {
 	switch (PerkSlot)

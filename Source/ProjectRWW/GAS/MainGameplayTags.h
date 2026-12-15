@@ -58,4 +58,6 @@ namespace MainGameplayTags
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_4);
 	// PA_5 회복 시전 큐.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_5);
+	// PP_1이 피해를 막았을 때 연출 큐.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PP_1);
 }

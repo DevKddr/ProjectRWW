@@ -66,7 +66,7 @@
     "descriptionKey": "PP_1_DESC",
     "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
     "iconColor": "#F0B955",
-    "cooldown": 10.0,
+    "cooldown": 0.1,
     "params": {}
   },
   {

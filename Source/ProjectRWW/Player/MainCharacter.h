@@ -208,6 +208,9 @@ protected:
 	UFUNCTION()
 	void OnTakeAnyDamage_GAS(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser);
 
+	// 피해를 받는 가장 앞 단계. 막는 퍽(PP_1)이 있으면 여기서 끝내고 0을 돌려준다.
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+
 	// IA_Move가 들어오는 동안 계속 호출
 	void OnMove(const FInputActionValue& Value);
 	// IA_Look이 들어오는 동안 계속 호출

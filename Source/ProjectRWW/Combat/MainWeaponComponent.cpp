@@ -1272,10 +1272,11 @@ void UMainWeaponComponent::FireShot(const FVector_NetQuantize& TraceStart, const
 
 			// 부위 정보(BoneName 등)를 함께 넘기는 ApplyPointDamage를 쓴다 - 기존 OnTakeAnyDamage 바인딩도 그대로 호출된다.
 			const float AppliedDamage = bHeadshot ? Damage * HeadshotMultiplier : Damage;
-			UGameplayStatics::ApplyPointDamage(HitActor, AppliedDamage, PelletDirection, HitResult, InstigatorController, GetOwner(), UDamageType::StaticClass());
+			const float ActualDamage = UGameplayStatics::ApplyPointDamage(HitActor, AppliedDamage, PelletDirection, HitResult, InstigatorController, GetOwner(), UDamageType::StaticClass());
 			bAnyHit = true;
 
-			if (bHitCharacter)
+			// 퍽으로 막힌 총알(받은 피해 0)은 피격 연출과 타격 확인을 보내지 않는다. 막기 큐가 대신 알린다.
+			if (bHitCharacter && ActualDamage > 0.0f)
 			{
 				bAnyCharacterHit = true;
 				bAnyHeadshot |= bHeadshot;

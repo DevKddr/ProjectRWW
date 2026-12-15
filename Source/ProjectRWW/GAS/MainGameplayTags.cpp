@@ -60,4 +60,5 @@ namespace MainGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_3_Ping, "GameplayCue.Perk.PA_3_Ping");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_4, "GameplayCue.Perk.PA_4");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_5, "GameplayCue.Perk.PA_5");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PP_1, "GameplayCue.Perk.PP_1");
 }

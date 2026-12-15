@@ -68,6 +68,9 @@ public:
 	// 서버가 발동하는 경우(패시브, 테스트)에 쓴다. 예측하는 액티브 퍽은 어빌리티에서 적용한다.
 	bool StartPerkCooldown(EPerkSlot PerkSlot);
 
+	// 이 퍽을 장착한 칸을 찾는다. 장착하지 않았으면 false.
+	bool FindEquippedSlot(FName PerkIndex, EPerkSlot& OutSlot) const;
+
 	// 슬롯의 "활성화 중" 태그. 슬롯을 추가하면 이 함수에도 case를 더한다.
 	static FGameplayTag GetActiveTag(EPerkSlot PerkSlot);
 
