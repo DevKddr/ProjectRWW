@@ -12,6 +12,7 @@ namespace MainGameplayTags
 	// 주입하기 위한 용도.
 	UE_DEFINE_GAMEPLAY_TAG(Data_Damage, "Data.Damage");
 	UE_DEFINE_GAMEPLAY_TAG(Data_HPRegen, "Data.HPRegen");
+	UE_DEFINE_GAMEPLAY_TAG(Data_Heal, "Data.Heal");
 	UE_DEFINE_GAMEPLAY_TAG(Data_ManaRegen, "Data.ManaRegen");
 	UE_DEFINE_GAMEPLAY_TAG(Data_HPRegenDelay, "Data.HPRegenDelay");
 	UE_DEFINE_GAMEPLAY_TAG(Data_ManaCost, "Data.ManaCost");
@@ -58,4 +59,5 @@ namespace MainGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_3, "GameplayCue.Perk.PA_3");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_3_Ping, "GameplayCue.Perk.PA_3_Ping");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_4, "GameplayCue.Perk.PA_4");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_5, "GameplayCue.Perk.PA_5");
 }

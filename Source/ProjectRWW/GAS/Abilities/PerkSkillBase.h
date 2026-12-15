@@ -34,6 +34,12 @@ public:
 protected:
 	bool FindPerkData(const FGameplayAbilityActorInfo* ActorInfo, FPerkData& OutData) const;
 
+	// 시전자 기준으로 큐를 한 번 실행한다. RawMagnitude는 큐에 수치를 넘길 때만 쓴다(PA_3의 탐지 범위).
+	void ExecutePerkCue(const FGameplayTag& CueTag, float RawMagnitude = 0.0f) const;
+
+	// 시전이 거부됐음을 본인 HUD에 알린다.
+	void NotifyPerkFailed(const FGameplayAbilityActorInfo* ActorInfo, bool bNotEnoughMana) const;
+
 private:
 	FGameplayTagContainer CooldownTags;
 };

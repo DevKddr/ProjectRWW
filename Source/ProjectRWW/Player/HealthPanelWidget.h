@@ -19,10 +19,6 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Health")
 	void ReceiveHealthChanged(float Health, float MaxHealth, float Shield, float MaxShield);
 
-	// 보호막이 늘었을 때. 퍽, 아이템 등 출처와 상관없다. 화면 연출은 BP가 맡는다.
-	UFUNCTION(BlueprintImplementableEvent, Category = "Health")
-	void ReceiveShieldGained();
-
 	// 마나나 최대 마나가 바뀌었을 때.
 	UFUNCTION(BlueprintImplementableEvent, Category = "Health")
 	void ReceiveManaChanged(float Mana, float MaxMana);

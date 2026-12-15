@@ -27,12 +27,6 @@ void UHealthPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 	const float Shield = Attributes->GetShield();
 	const float MaxShield = Attributes->GetMaxShield();
 
-	// ShownShield를 갱신하기 전에 비교한다. 첫 표시(-1)는 획득이 아니다.
-	if (ShownShield >= 0.0f && Shield > ShownShield)
-	{
-		ReceiveShieldGained();
-	}
-
 	if (Health != ShownHealth || MaxHealth != ShownMaxHealth || Shield != ShownShield || MaxShield != ShownMaxShield)
 	{
 		ShownHealth = Health;

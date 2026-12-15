@@ -96,9 +96,7 @@ void UGA_PerkSkill_PA_1::StartDash(const FVector& Direction)
 	Wait->ReadyForActivation();
 
 	// 한 번 터지는 연출이라 알리기만 한다. 길이는 큐 블루프린트와 나이아가라가 정한다.
-	FGameplayCueParameters CueParams;
-	CueParams.Instigator = GetAvatarActorFromActorInfo();
-	GetAbilitySystemComponentFromActorInfo()->ExecuteGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag(), CueParams);
+	ExecutePerkCue(MainGameplayTags::GameplayCue_Perk_PA_1.GetTag());
 
 	// 시야와 화면 연출은 돌진하는 본인에게만 적용한다.
 	AMainPlayerController* PC = Cast<AMainPlayerController>(Character->GetController());

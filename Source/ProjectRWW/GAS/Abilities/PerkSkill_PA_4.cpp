@@ -27,16 +27,14 @@ void UGA_PerkSkill_PA_4::ActivateAbility(const FGameplayAbilitySpecHandle Handle
 		return;
 	}
 
-	// 보호막은 서버만 준다. 화면 연출은 값이 복제된 뒤 HUD가 보인다.
+	// 보호막은 서버만 준다.
 	if (HasAuthority(&ActivationInfo))
 	{
 		ShieldSystem::Grant(*GetAbilitySystemComponentFromActorInfo(), Amount, Duration);
 	}
 
 	// 이 스킬의 시전 소리. 누구에게 들릴지는 큐 에셋이 정한다.
-	FGameplayCueParameters CueParams;
-	CueParams.Instigator = GetAvatarActorFromActorInfo();
-	GetAbilitySystemComponentFromActorInfo()->ExecuteGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_4.GetTag(), CueParams);
+	ExecutePerkCue(MainGameplayTags::GameplayCue_Perk_PA_4.GetTag());
 
 	// 서버와 클라이언트가 각자 끝낸다.
 	EndAbility(Handle, ActorInfo, ActivationInfo, false, false);

@@ -30,10 +30,7 @@ void UGA_PerkSkill_PA_3::ActivateAbility(const FGameplayAbilitySpecHandle Handle
 	}
 
 	// 범위를 큐에 실어 보낸다.
-	FGameplayCueParameters CueParams;
-	CueParams.Instigator = GetAvatarActorFromActorInfo();
-	CueParams.RawMagnitude = Range;
-	GetAbilitySystemComponentFromActorInfo()->ExecuteGameplayCue(MainGameplayTags::GameplayCue_Perk_PA_3.GetTag(), CueParams);
+	ExecutePerkCue(MainGameplayTags::GameplayCue_Perk_PA_3.GetTag(), Range);
 
 	// 누가 탐지됐는지는 서버만 정한다.
 	if (HasAuthority(&ActivationInfo))
