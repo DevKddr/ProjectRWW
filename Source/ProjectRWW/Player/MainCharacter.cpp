@@ -512,7 +512,7 @@ void AMainCharacter::OnTakeAnyDamage_GAS(AActor* DamagedActor, float Damage, con
 	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
 	Context.AddInstigator(InstigatedBy, DamageCauser);
 
-	const float HealthBefore = MainPS->GetMainAttributeSet() ? MainPS->GetMainAttributeSet()->GetHealth() : 0.0f;
+	const float ShieldBefore = MainPS->GetMainAttributeSet() ? MainPS->GetMainAttributeSet()->GetShield() : 0.0f;
 
 	FGameplayEffectSpecHandle DamageSpec = ASC->MakeOutgoingSpec(UGE_Damage::StaticClass(), 1.0f, Context);
 	DamageSpec.Data->SetSetByCallerMagnitude(MainGameplayTags::Data_Damage.GetTag(), Damage);
@@ -521,16 +521,16 @@ void AMainCharacter::OnTakeAnyDamage_GAS(AActor* DamagedActor, float Damage, con
 	// 체력이 바뀐 이 프레임에 바로 클라이언트로 복제하도록 요청한다(복제 빈도 설정과 별개의 안전망).
 	MainPS->ForceNetUpdate();
 
-	// 보호막이 전부 흡수한 피해는 연출하지 않는다. 이 피해로 죽었으면 컨트롤러가 이미 분리되어 건너뛴다.
-	const float HealthAfter = MainPS->GetMainAttributeSet() ? MainPS->GetMainAttributeSet()->GetHealth() : 0.0f;
-	if (HealthAfter < HealthBefore)
+	// 피격 화면 연출. 쉴드가 남아 있었는지로 체력 피격 / 쉴드 피격 / 쉴드 브레이크를 가른다.
+	// 이 피해로 죽었으면 컨트롤러가 이미 분리되어 건너뛴다.
+	const float ShieldAfter = MainPS->GetMainAttributeSet() ? MainPS->GetMainAttributeSet()->GetShield() : 0.0f;
+	const EHitFeedbackKind FeedbackKind = ShieldBefore <= 0.0f ? EHitFeedbackKind::Health
+		: (ShieldAfter > 0.0f ? EHitFeedbackKind::ShieldHit : EHitFeedbackKind::ShieldBreak);
+	if (AMainPlayerController* VictimPC = Cast<AMainPlayerController>(GetController()))
 	{
-		if (AMainPlayerController* VictimPC = Cast<AMainPlayerController>(GetController()))
-		{
-			const AActor* SourceActor = InstigatedBy && InstigatedBy->GetPawn() ? InstigatedBy->GetPawn() : DamageCauser;
-			const FVector SourceLocation = DebugDamageSource.Get(SourceActor ? SourceActor->GetActorLocation() : GetActorLocation());
-			VictimPC->Client_OnHealthDamaged(SourceLocation);
-		}
+		const AActor* SourceActor = InstigatedBy && InstigatedBy->GetPawn() ? InstigatedBy->GetPawn() : DamageCauser;
+		const FVector SourceLocation = DebugDamageSource.Get(SourceActor ? SourceActor->GetActorLocation() : GetActorLocation());
+		VictimPC->Client_OnHitFeedback(SourceLocation, FeedbackKind);
 	}
 
 	// 회복 지연 태그 - HPRegenDelay초 뒤 자동 만료된다. 연속으로 맞으면 매번 새 인스턴스가

@@ -83,4 +83,57 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Debug", meta = (ClampMin = "0.05"))
 	float DebugBurstInterval = 0.14f;
+
+	// ---- 쉴드 연출 (쉴드 유지 반짝임 / 쉴드 피격 / 쉴드 브레이크) ----
+
+	// 쉴드 비네트·격자·플래시·테두리선 색(게임의 쉴드 색).
+	UPROPERTY(EditDefaultsOnly, Category = "Shield")
+	FColor ShieldColor = FColor(240, 185, 85);
+
+	// 격자 선을 흰색 쪽으로 옮기는 비율.
+	UPROPERTY(EditDefaultsOnly, Category = "Shield", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float GridLineWhiteMix = 0.65f;
+
+	// 육각 칸 반지름(세로 720px 기준).
+	UPROPERTY(EditDefaultsOnly, Category = "Shield", meta = (ClampMin = "20.0", ClampMax = "200.0"))
+	float HexRadius = 70.0f;
+
+	// 쉴드가 거의 비었을 때 유지 반짝임 밝기.
+	UPROPERTY(EditDefaultsOnly, Category = "Shield", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float IdleMinBrightness = 0.4f;
+
+	// 쉴드 비네트가 꺼지는 시간.
+	UPROPERTY(EditDefaultsOnly, Category = "Shield", meta = (ClampMin = "0.1", ClampMax = "1.5"))
+	float ShieldVignetteFadeOut = 0.5f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield")
+	float ShieldFlashDuration = 0.18f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield")
+	float ShieldGridDuration = 0.52f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield")
+	float ShieldEdgeDuration = 0.32f;
+
+	// 브레이크 때 즉시 사라지는 칸 비율.
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Break", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float BreakVanishRatio = 0.58f;
+
+	// 잔해 칸 끊긴 테두리 불투명도.
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Break", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float RemnantLineOpacity = 0.35f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Break", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float SparkOpacity = 0.35f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Break")
+	bool bShowBreakLabel = true;
+
+	// 화면 전체 쉴드 연출(비네트, 유지 반짝임, 격자, 플래시, 브레이크 플래시·색수차·어두워짐).
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Materials")
+	TObjectPtr<UMaterialInterface> ShieldScreenMaterial;
+
+	// 브레이크 때 무너지는 육각 칸과 스파크.
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Materials")
+	TObjectPtr<UMaterialInterface> ShieldBreakMaterial;
 };

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "HitFeedbackTypes.h"
 #include "HitFeedbackComponent.generated.h"
 
 class UHitFeedbackCameraModifier;
@@ -38,8 +39,9 @@ public:
 	void StartFeedback();
 	void StopFeedback();
 
-	// 실제로 체력이 줄었을 때. SourceLocation이 내 위치와 같으면 방향 표시는 하지 않는다.
-	void NotifyHealthDamaged(const FVector& SourceLocation);
+	// 피해를 받았을 때. 방향 표시는 항상 켜고, 화면 연출은 Kind에 따라 체력 피격 / 쉴드 피격 / 쉴드 브레이크로 갈린다.
+	// SourceLocation이 내 위치와 같으면 방향 표시는 하지 않는다.
+	void NotifyHit(const FVector& SourceLocation, EHitFeedbackKind Kind);
 
 	// 디버그용 연속 피격을 켜고 끈다.
 	void ToggleDebugBurst();
@@ -66,7 +68,21 @@ private:
 
 	bool bUnderFire = false;
 	double UnderFireEnd = 0.0;
+	// 방향 표시는 보호막 피격에도 켜지므로 비네트의 UnderFire와 따로 센다.
+	bool bIndicatorHeld = false;
+	double IndicatorEnd = 0.0;
+	// 플래시류 쿨다운(체력/쉴드 피격 공용). 브레이크는 쿨다운과 무관하게 재생하고 이 시각만 갱신한다.
 	double LastMajorTime = -1000.0;
+	double HpMajorStart = -1000.0;
+	double ShieldMajorStart = -1000.0;
+	double BreakStart = -1000.0;
+	int32 BreakCount = 0;
+
+	bool bShieldUnderFire = false;
+	double ShieldUnderFireEnd = 0.0;
+	// 브레이크로 꺼진 유지 반짝임은 쉴드 값이 0으로 복제될 때까지(최대 1초) 되살리지 않는다.
+	bool bIdleSuppressed = false;
+	double IdleSuppressStart = 0.0;
 
 	bool bHasSource = false;
 	FVector Source = FVector::ZeroVector;
@@ -81,6 +97,8 @@ private:
 	FHitFeedbackFade IndicatorFade;
 	FHitFeedbackFade LowFade;
 	FHitFeedbackFade LossFade;
+	FHitFeedbackFade ShieldVignetteFade;
+	FHitFeedbackFade IdleFade;
 
 	bool bBurst = false;
 	float BurstYaw = 0.0f;

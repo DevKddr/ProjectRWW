@@ -30,6 +30,7 @@
 #include "MainPlayerState.h"
 #include "AbilitySystemComponent.h"
 #include "GAS/ShieldSystem.h"
+#include "GAS/MainAttributeSet.h"
 #include "GAS/InputTagAbilitySystemComponent.h"
 
 AMainPlayerController::AMainPlayerController()
@@ -219,9 +220,9 @@ void AMainPlayerController::Client_OnDamaged_Implementation(const FVector_NetQua
 	}
 }
 
-void AMainPlayerController::Client_OnHealthDamaged_Implementation(const FVector_NetQuantize& SourceLocation)
+void AMainPlayerController::Client_OnHitFeedback_Implementation(const FVector_NetQuantize& SourceLocation, EHitFeedbackKind Kind)
 {
-	HitFeedbackComponent->NotifyHealthDamaged(SourceLocation);
+	HitFeedbackComponent->NotifyHit(SourceLocation, Kind);
 }
 
 void AMainPlayerController::RWW_HitTest()
@@ -238,6 +239,25 @@ void AMainPlayerController::RWW_HitHeal()
 {
 	HitFeedbackComponent->StopDebugBurst();
 	Server_RunDebugAction(2); // 체력/마나 가득 채우기
+}
+
+void AMainPlayerController::RWW_ShieldCharge()
+{
+	HitFeedbackComponent->StopDebugBurst();
+	// 한 번에 25씩 영구 보호막을 준다.
+	Server_RunDebugAction(3);
+	Server_RunDebugAction(3);
+}
+
+void AMainPlayerController::RWW_ShieldBreak()
+{
+	HitFeedbackComponent->StopDebugBurst();
+	const AMainCharacter* DebugCharacter = Cast<AMainCharacter>(GetPawn());
+	const UMainAttributeSet* Attributes = DebugCharacter ? DebugCharacter->GetMainAttributeSet() : nullptr;
+	if (Attributes && Attributes->GetShield() > 0.0f)
+	{
+		Server_DebugHit(Attributes->GetShield(), FMath::FRandRange(-180.0f, 180.0f));
+	}
 }
 
 void AMainPlayerController::Server_DebugHit_Implementation(float Damage, float SourceYawOffset)

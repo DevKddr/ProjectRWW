@@ -17,6 +17,10 @@ namespace
 	constexpr float RotationDuration = 0.16f;
 	// HUD(ZOrder 0)보다 아래.
 	constexpr int32 WidgetZOrder = -1;
+	constexpr float IdleFadeDuration = 0.4f;
+	// 브레이크 칸·스파크가 모두 끝나는 시간(칸 지연 140ms + 560ms).
+	constexpr double BreakCellsDuration = 0.75;
+	constexpr double BreakLabelDuration = 1.5;
 
 	float EaseOut(float T) { return 1.0f - FMath::Square(1.0f - T); }
 	float EaseIn(float T) { return T * T; }
@@ -25,6 +29,25 @@ namespace
 	float OneShot(double Elapsed, float Duration)
 	{
 		return Elapsed < Duration ? 1.0f - EaseOut(static_cast<float>(Elapsed / Duration)) : 0.0f;
+	}
+
+	// 키프레임 사이를 구간마다 ease-out으로 잇는다(시안의 CSS 키프레임 + ease-out). 끝나면 마지막 값.
+	float Keyframes(double Elapsed, float Duration, const FVector2f* Keys, int32 Count, bool bEaseOutPerSegment = true)
+	{
+		const float U = static_cast<float>(Elapsed / Duration);
+		if (U < 0.0f)
+		{
+			return Keys[0].Y;
+		}
+		for (int32 Index = 1; Index < Count; ++Index)
+		{
+			if (U <= Keys[Index].X)
+			{
+				const float T = (U - Keys[Index - 1].X) / (Keys[Index].X - Keys[Index - 1].X);
+				return FMath::Lerp(Keys[Index - 1].Y, Keys[Index].Y, bEaseOutPerSegment ? EaseOut(T) : T);
+			}
+		}
+		return Keys[Count - 1].Y;
 	}
 
 	// 1주기 안의 심장 박동 세기.
@@ -107,6 +130,12 @@ void UHitFeedbackComponent::StopFeedback()
 	SetComponentTickEnabled(false);
 
 	bUnderFire = false;
+	bIndicatorHeld = false;
+	bShieldUnderFire = false;
+	bIdleSuppressed = false;
+	HpMajorStart = -1000.0;
+	ShieldMajorStart = -1000.0;
+	BreakStart = -1000.0;
 	bHasSource = false;
 	bLowHealth = false;
 	bBurst = false;
@@ -115,6 +144,8 @@ void UHitFeedbackComponent::StopFeedback()
 	IndicatorFade = FHitFeedbackFade();
 	LowFade = FHitFeedbackFade();
 	LossFade = FHitFeedbackFade();
+	ShieldVignetteFade = FHitFeedbackFade();
+	IdleFade = FHitFeedbackFade();
 
 	if (Widget)
 	{
@@ -133,7 +164,7 @@ void UHitFeedbackComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void UHitFeedbackComponent::NotifyHealthDamaged(const FVector& SourceLocation)
+void UHitFeedbackComponent::NotifyHit(const FVector& SourceLocation, EHitFeedbackKind Kind)
 {
 	const AMainPlayerController* PC = Cast<AMainPlayerController>(GetOwner());
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
@@ -144,14 +175,43 @@ void UHitFeedbackComponent::NotifyHealthDamaged(const FVector& SourceLocation)
 
 	const double Now = FPlatformTime::Seconds();
 
-	if (Now - LastMajorTime >= Data->MajorCooldown)
+	const bool bCooldownPassed = Now - LastMajorTime >= Data->MajorCooldown;
+	switch (Kind)
 	{
-		LastMajorTime = Now;
-	}
+	case EHitFeedbackKind::Health:
+		if (bCooldownPassed)
+		{
+			LastMajorTime = Now;
+			HpMajorStart = Now;
+		}
+		bUnderFire = true;
+		UnderFireEnd = Now + Data->UnderFireHold;
+		HitFade.Go(1.0f, FadeInDuration, false, Now);
+		break;
 
-	bUnderFire = true;
-	UnderFireEnd = Now + Data->UnderFireHold;
-	HitFade.Go(1.0f, FadeInDuration, false, Now);
+	case EHitFeedbackKind::ShieldHit:
+		if (bCooldownPassed)
+		{
+			LastMajorTime = Now;
+			ShieldMajorStart = Now;
+		}
+		bShieldUnderFire = true;
+		ShieldUnderFireEnd = Now + Data->UnderFireHold;
+		ShieldVignetteFade.Go(1.0f, FadeInDuration, false, Now);
+		break;
+
+	case EHitFeedbackKind::ShieldBreak:
+		// 쿨다운과 무관하게 항상 재생한다. 넘친 피해가 있어도 체력 연출은 다음 큰 피격부터다.
+		LastMajorTime = Now;
+		BreakStart = Now;
+		++BreakCount;
+		bShieldUnderFire = false;
+		ShieldVignetteFade = FHitFeedbackFade(); // 즉시 끈다. 같은 그라데이션을 칸들이 이어받는다.
+		bIdleSuppressed = true;
+		IdleSuppressStart = Now;
+		IdleFade.Go(0.0f, IdleFadeDuration, false, Now);
+		break;
+	}
 
 	const FVector ToSource = SourceLocation - Pawn->GetActorLocation();
 	if (Data->bShowIndicator && ToSource.SizeSquared2D() > 1.0)
@@ -163,6 +223,8 @@ void UHitFeedbackComponent::NotifyHealthDamaged(const FVector& SourceLocation)
 		RotationStart = Now;
 		Source = SourceLocation;
 		bHasSource = true;
+		bIndicatorHeld = true;
+		IndicatorEnd = Now + Data->UnderFireHold;
 		IndicatorFade.Go(1.0f, FadeInDuration, false, Now);
 	}
 }
@@ -230,13 +292,33 @@ void UHitFeedbackComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	{
 		bUnderFire = false;
 		HitFade.Go(0.0f, Data->VignetteFadeOut, true, Now);
+	}
+	if (bShieldUnderFire && Now >= ShieldUnderFireEnd)
+	{
+		bShieldUnderFire = false;
+		ShieldVignetteFade.Go(0.0f, Data->ShieldVignetteFadeOut, true, Now);
+	}
+
+	const float Shield = Attributes && bAlive ? Attributes->GetShield() : 0.0f;
+	const float MaxShield = Attributes ? Attributes->GetMaxShield() : 0.0f;
+	if (bIdleSuppressed && (Shield <= 0.0f || Now - IdleSuppressStart > 1.0))
+	{
+		bIdleSuppressed = false;
+	}
+	const float IdleTarget = !bIdleSuppressed && Shield > 0.0f && MaxShield > 0.0f
+		? Data->IdleMinBrightness + (1.0f - Data->IdleMinBrightness) * FMath::Clamp(Shield / MaxShield, 0.0f, 1.0f) : 0.0f;
+	IdleFade.Go(IdleTarget, IdleFadeDuration, false, Now);
+
+	if (bIndicatorHeld && Now >= IndicatorEnd)
+	{
+		bIndicatorHeld = false;
 		IndicatorFade.Go(0.0f, Data->IndicatorFadeOut, true, Now);
 	}
 
 	FHitFeedbackVisuals Visuals;
 	Visuals.HitAlpha = HitFade.Value(Now);
 
-	const double SinceMajor = Now - LastMajorTime;
+	const double SinceMajor = Now - HpMajorStart;
 	Visuals.FlashAlpha = OneShot(SinceMajor, Data->FlashDuration);
 	Visuals.FringeAlpha = OneShot(SinceMajor, Data->FringeDuration);
 	if (SinceMajor < Data->SweepDuration)
@@ -261,6 +343,35 @@ void UHitFeedbackComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		const float Phase = static_cast<float>(FMath::Fmod(Now - HeartbeatStart, static_cast<double>(Data->HeartbeatPeriod)) / Data->HeartbeatPeriod);
 		Visuals.LowAlpha = Low * Heartbeat(Phase);
 	}
+
+	Visuals.ShieldVignette = ShieldVignetteFade.Value(Now);
+	Visuals.ShieldIdle = IdleFade.Value(Now);
+
+	const double SinceShield = Now - ShieldMajorStart;
+	Visuals.ShieldFlash = OneShot(SinceShield, Data->ShieldFlashDuration);
+	Visuals.ShieldEdge = 0.9f * OneShot(SinceShield, Data->ShieldEdgeDuration);
+	if (SinceShield < Data->ShieldGridDuration)
+	{
+		static const FVector2f GridKeys[] = { {0.0f, 0.0f}, {0.1f, 0.8f}, {0.45f, 0.6f}, {1.0f, 0.0f} };
+		Visuals.ShieldGrid = Keyframes(SinceShield, Data->ShieldGridDuration, GridKeys, UE_ARRAY_COUNT(GridKeys));
+	}
+
+	const double SinceBreak = Now - BreakStart;
+	if (SinceBreak >= 0.0 && SinceBreak < BreakLabelDuration)
+	{
+		static const FVector2f FlashKeys[] = { {0.0f, 1.0f}, {0.25f, 0.85f}, {1.0f, 0.0f} };
+		static const FVector2f DarkKeys[] = { {0.0f, 0.0f}, {0.12f, 1.0f}, {1.0f, 0.0f} };
+		static const FVector2f LabelKeys[] = { {0.0f, 0.0f}, {0.04f, 1.0f}, {0.08f, 0.3f}, {0.12f, 1.0f}, {0.7f, 1.0f}, {1.0f, 0.0f} };
+		Visuals.BreakFlash = SinceBreak < 0.34 ? Keyframes(SinceBreak, 0.34f, FlashKeys, UE_ARRAY_COUNT(FlashKeys)) : 0.0f;
+		Visuals.BreakDark = SinceBreak < 0.65 ? Keyframes(SinceBreak, 0.65f, DarkKeys, UE_ARRAY_COUNT(DarkKeys)) : 0.0f;
+		Visuals.BreakFringe = OneShot(SinceBreak, 0.32f);
+		Visuals.BreakLabel = Data->bShowBreakLabel
+			? Keyframes(SinceBreak, static_cast<float>(BreakLabelDuration), LabelKeys, UE_ARRAY_COUNT(LabelKeys), false) : 0.0f;
+		Visuals.BreakTime = SinceBreak < BreakCellsDuration ? static_cast<float>(SinceBreak) : -1.0f;
+		Visuals.BreakSeed = static_cast<float>(BreakCount % 1000);
+	}
+	// 칸의 반짝임 위상용 시간. 주기(1.8~4.4초)가 어긋나지 않도록 큰 값으로 감는다.
+	Visuals.IdleTime = static_cast<float>(FMath::Fmod(Now, 10000.0));
 
 	// 머티리얼의 float 정밀도를 위해 스캔라인 흐름 주기(3px / 12px/s)의 배수로 감는다.
 	Visuals.ScanTime = static_cast<float>(FMath::Fmod(Now, 100.0));

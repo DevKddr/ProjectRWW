@@ -7,6 +7,7 @@
 #include "Database/MainPlayerRecord.h"
 #include "Reward/KillNotice.h"
 #include "Perks/PerkLoadoutComponent.h"
+#include "Combat/HitFeedbackTypes.h"
 #include "GameplayTagContainer.h"
 #include "MainPlayerController.generated.h"
 
@@ -103,10 +104,11 @@ public:
 	UFUNCTION(Client, Unreliable)
 	void Client_OnDamaged(const FVector_NetQuantize& SourceLocation, float Damage, bool bHeadshot);
 
-	// 서버 -> 맞은 사람: 실제 체력이 줄었다(총알, 스킬 등 모든 피해 경로). 화면 피격 연출용.
+	// 서버 -> 맞은 사람: 피해를 받았다(총알, 스킬 등 모든 피해 경로). 화면 피격 연출용.
+	// Kind가 쉴드 피격/브레이크면 붉은 체력 연출 대신 쉴드 연출을 재생한다(방향 표시는 항상 켠다).
 	// 방향이 없는 피해는 SourceLocation이 맞은 사람의 위치다.
 	UFUNCTION(Client, Unreliable)
-	void Client_OnHealthDamaged(const FVector_NetQuantize& SourceLocation);
+	void Client_OnHitFeedback(const FVector_NetQuantize& SourceLocation, EHitFeedbackKind Kind);
 
 	// 로컬 화면의 피격 연출(비네트, 방향 표시, 저체력 경고, 채도 감소).
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HitFeedback")
@@ -121,6 +123,13 @@ public:
 
 	UFUNCTION(Exec)
 	void RWW_HitHeal();
+
+	// 디버그용: 쉴드 연출 확인. 쉴드를 50으로 채우기 / 남은 쉴드만큼 피해를 줘 즉시 브레이크.
+	UFUNCTION(Exec)
+	void RWW_ShieldCharge();
+
+	UFUNCTION(Exec)
+	void RWW_ShieldBreak();
 
 	// 디버그용: 내 시점 기준 SourceYawOffset 방향에서 맞은 것으로 피해를 준다. 출시 빌드에서는 동작하지 않는다.
 	UFUNCTION(Server, Reliable)
