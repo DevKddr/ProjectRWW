@@ -7,6 +7,7 @@
 #include "GAS/MainGameplayTags.h"
 #include "Perks/PerkDataManager.h"
 #include "Perks/PerkLoadoutComponent.h"
+#include "Perks/PerkPassive.h"
 #include "Player/MainPlayerController.h"
 #include "Player/MainPlayerState.h"
 
@@ -32,10 +33,5 @@ void PerkSkill_PP_2::Apply(AMainPlayerController& PC)
 		return;
 	}
 
-	// 효과 클래스는 모두가 공유하는 고정 설계도라 JSON 값을 직접 넣을 수 없다. 이번에 거는 효과의
-	// 사본(Spec)에 값을 담아 태그(칸 이름)로 넘기고, 나중에 찾아서 뗄 수 있게 분류 태그를 붙인다.
-	FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UGE_PerkSkill_PP_2::StaticClass(), 1.0f, ASC->MakeEffectContext());
-	Spec.Data->SetSetByCallerMagnitude(MainGameplayTags::Data_MaxHealthBonus.GetTag(), Bonus);
-	Spec.Data->AddDynamicAssetTag(MainGameplayTags::Effect_Perk_Passive.GetTag());
-	ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data);
+	PerkPassive::ApplyEffect(*ASC, UGE_PerkSkill_PP_2::StaticClass(), { { MainGameplayTags::Data_MaxHealthBonus.GetTag(), Bonus } });
 }

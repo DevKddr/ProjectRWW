@@ -84,10 +84,10 @@
     "type": "Passive",
     "nameKey": "PP_3_NAME",
     "descriptionKey": "PP_3_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
-    "iconColor": "#F0B955",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_3.T_Icon_PP_3",
+    "iconColor": "#8ED5FE",
     "cooldown": 0.0,
-    "params": { "ExtractTimeScale": 0.5 }
+    "params": { "MaxManaBonus": 500.0, "ManaRegenBonus": 10.0 }
   },
   {
     "index": "PP_4",

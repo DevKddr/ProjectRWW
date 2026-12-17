@@ -30,6 +30,8 @@ namespace MainGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Effect_Perk_Passive, "Effect.Perk.Passive");
 	// PP_2의 SetByCaller 키 - perks.json의 MaxHealthBonus 값을 효과에 실어 보낸다.
 	UE_DEFINE_GAMEPLAY_TAG(Data_MaxHealthBonus, "Data.MaxHealthBonus");
+	// PP_3의 SetByCaller 키 - perks.json의 MaxManaBonus 값을 효과에 실어 보낸다.
+	UE_DEFINE_GAMEPLAY_TAG(Data_MaxManaBonus, "Data.MaxManaBonus");
 
 	// UGE_Cooldown(범용)이 SetByCaller로 지속시간을 받는 키 - 모든 스킬의 쿨다운이 공유한다.
 	// 실제로 "어떤 스킬의 쿨다운인지"는 이 값이 아니라 DynamicGrantedTags로 붙는
