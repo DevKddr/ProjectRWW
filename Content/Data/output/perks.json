@@ -104,10 +104,10 @@
     "type": "Passive",
     "nameKey": "PP_5_NAME",
     "descriptionKey": "PP_5_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
-    "iconColor": "#F0B955",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_5.T_Icon_PP_5",
+    "iconColor": "#FF7E73",
     "cooldown": 0.0,
-    "params": {}
+    "params": { "MaxHealthBonus": -20.0, "MoveSpeedMultiplier": 1.2, "FireRateMultiplier": 1.1 }
   },
   {
     "index": "PA_TEST",

@@ -25,6 +25,9 @@ namespace MainGameplayTags
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_MaxHealthBonus);
 	// PP_3 최대마나 증가량. UGE_PerkSkill_PP_3가 SetByCaller로 받는 키.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_MaxManaBonus);
+	// PP_5 이동속도, 연사속도 배율. UGE_PerkSkill_PP_5가 SetByCaller로 받는 키.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_MoveSpeedMultiplier);
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_FireRateMultiplier);
 
 	// UGE_Cooldown(범용)이 SetByCaller로 지속시간을 받는 키 - 모든 스킬의 쿨다운이 공유한다.
 	// 실제로 "어떤 스킬의 쿨다운인지"는 이 값이 아니라 DynamicGrantedTags로 붙는
