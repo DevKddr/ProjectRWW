@@ -15,6 +15,7 @@
 #include "Perks/PerkLoadoutComponent.h"
 #include "Perks/PerkPassive.h"
 #include "Perks/PerkSkill_PP_4.h"
+#include "Perks/PerkSkill_PP_6.h"
 
 AMainGameMode::AMainGameMode()
 {
@@ -205,8 +206,9 @@ void AMainGameMode::HandlePlayerDeath(APlayerController* Victim, AController* Ki
 		// 킬 확인 마커/소리와 처치 팝업 - 총 외의 킬(스킬 등)도 여기 한 곳에서, 지급이 끝난 뒤 한 번에 보낸다.
 		KillerController->Client_OnKillConfirmed(Notice);
 
-		// 처치 보상 퍽(PP_4).
+		// 처치 보상 퍽(PP_4, PP_6).
 		PerkSkill_PP_4::OnKill(*KillerController);
+		PerkSkill_PP_6::OnKill(*KillerController);
 	}
 
 	// Credit은 사망해도 유지하기로 했으므로 세션 중 획득분을 되돌리지 않는다.

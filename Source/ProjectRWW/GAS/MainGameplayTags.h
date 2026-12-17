@@ -28,6 +28,12 @@ namespace MainGameplayTags
 	// PP_5 이동속도, 연사속도 배율. UGE_PerkSkill_PP_5가 SetByCaller로 받는 키.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_MoveSpeedMultiplier);
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_FireRateMultiplier);
+	// 시간제 회복(HealSystem::HealOverTime)이 지속시간을 받는 키. 틱당 회복량은 Data_Heal로 받는다.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_Heal_Duration);
+	// PP_6 버프 지속시간. UGE_PerkSkill_PP_6가 SetByCaller로 받는 키.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_PerkBuffDuration);
+	// PP_6가 거는 회복과 버프 효과의 분류 태그. 연속 처치 때 이 태그로 남은 효과를 찾아 지우고 다시 건다.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Perk_PP_6);
 
 	// UGE_Cooldown(범용)이 SetByCaller로 지속시간을 받는 키 - 모든 스킬의 쿨다운이 공유한다.
 	// 실제로 "어떤 스킬의 쿨다운인지"는 이 값이 아니라 DynamicGrantedTags로 붙는
@@ -73,4 +79,6 @@ namespace MainGameplayTags
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PP_1);
 	// PP_4 처치 보상(영구 보호막) 연출 큐.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PP_4);
+	// PP_6 처치 보상(회복과 버프) 연출 큐.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PP_6);
 }

@@ -110,6 +110,16 @@
     "params": { "MaxHealthBonus": -20.0, "MoveSpeedMultiplier": 1.2, "FireRateMultiplier": 1.1 }
   },
   {
+    "index": "PP_6",
+    "type": "Passive",
+    "nameKey": "PP_6_NAME",
+    "descriptionKey": "PP_6_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_6.T_Icon_PP_6",
+    "iconColor": "#FF7E73",
+    "cooldown": 0.0,
+    "params": { "HealTotal": 50.0, "HealDuration": 10.0, "BuffDuration": 10.0, "FireRateMultiplier": 1.2, "MoveSpeedMultiplier": 1.1 }
+  },
+  {
     "index": "PA_TEST",
     "type": "Active",
     "nameKey": "PA_TEST_NAME",

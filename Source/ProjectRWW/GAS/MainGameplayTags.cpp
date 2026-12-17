@@ -35,6 +35,9 @@ namespace MainGameplayTags
 	// PP_5의 SetByCaller 키 - perks.json의 MoveSpeedMultiplier, FireRateMultiplier 값을 효과에 실어 보낸다.
 	UE_DEFINE_GAMEPLAY_TAG(Data_MoveSpeedMultiplier, "Data.MoveSpeedMultiplier");
 	UE_DEFINE_GAMEPLAY_TAG(Data_FireRateMultiplier, "Data.FireRateMultiplier");
+	UE_DEFINE_GAMEPLAY_TAG(Data_Heal_Duration, "Data.Heal.Duration");
+	UE_DEFINE_GAMEPLAY_TAG(Data_PerkBuffDuration, "Data.Perk.BuffDuration");
+	UE_DEFINE_GAMEPLAY_TAG(Effect_Perk_PP_6, "Effect.Perk.PP_6");
 
 	// UGE_Cooldown(범용)이 SetByCaller로 지속시간을 받는 키 - 모든 스킬의 쿨다운이 공유한다.
 	// 실제로 "어떤 스킬의 쿨다운인지"는 이 값이 아니라 DynamicGrantedTags로 붙는
@@ -72,4 +75,5 @@ namespace MainGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PA_5, "GameplayCue.Perk.PA_5");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PP_1, "GameplayCue.Perk.PP_1");
 	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PP_4, "GameplayCue.Perk.PP_4");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCue_Perk_PP_6, "GameplayCue.Perk.PP_6");
 }
