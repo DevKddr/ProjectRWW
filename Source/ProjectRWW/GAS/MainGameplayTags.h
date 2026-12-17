@@ -68,4 +68,6 @@ namespace MainGameplayTags
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PA_5);
 	// PP_1이 피해를 막았을 때 연출 큐.
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PP_1);
+	// PP_4 처치 보상(영구 보호막) 연출 큐.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Perk_PP_4);
 }

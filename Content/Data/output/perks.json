@@ -94,10 +94,10 @@
     "type": "Passive",
     "nameKey": "PP_4_NAME",
     "descriptionKey": "PP_4_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_4.T_Icon_PP_4",
     "iconColor": "#F0B955",
     "cooldown": 0.0,
-    "params": {}
+    "params": { "ShieldAmount": 30.0, "ShieldDuration": 0.0 }
   },
   {
     "index": "PP_5",
