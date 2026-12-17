@@ -18,6 +18,12 @@ namespace MainGameplayTags
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Shield);
 	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_ClearOnDeath);
 
+	// 패시브 퍽이 거는 효과 전체의 분류 태그. 이 태그로 한 번에 떼고 다시 건다(PerkPassive::Reload).
+	// 패시브 퍽 효과에만 붙인다 - 다른 효과에 붙이면 장착이 바뀔 때 같이 떨어진다. 사망 정리 태그와 다르다(죽어도 유지).
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Perk_Passive);
+	// PP_2 최대체력 증가량. UGE_PerkSkill_PP_2가 SetByCaller로 받는 키.
+	PROJECTRWW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_MaxHealthBonus);
+
 	// UGE_Cooldown(범용)이 SetByCaller로 지속시간을 받는 키 - 모든 스킬의 쿨다운이 공유한다.
 	// 실제로 "어떤 스킬의 쿨다운인지"는 이 값이 아니라 DynamicGrantedTags로 붙는
 	// Cooldown.ItemSkill.* 태그(각 스킬 파일 안에 로컬 정의됨)가 구분한다.

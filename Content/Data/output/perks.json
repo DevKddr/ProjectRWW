@@ -64,9 +64,9 @@
     "type": "Passive",
     "nameKey": "PP_1_NAME",
     "descriptionKey": "PP_1_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_1.T_Icon_PP_1",
     "iconColor": "#F0B955",
-    "cooldown": 0.1,
+    "cooldown": 10.0,
     "params": {}
   },
   {
@@ -74,10 +74,10 @@
     "type": "Passive",
     "nameKey": "PP_2_NAME",
     "descriptionKey": "PP_2_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
-    "iconColor": "#F0B955",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_2.T_Icon_PP_2",
+    "iconColor": "#A8E06A",
     "cooldown": 0.0,
-    "params": { "Radius": 2000.0 }
+    "params": { "MaxHealthBonus": 20.0 }
   },
   {
     "index": "PP_3",

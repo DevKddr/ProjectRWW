@@ -13,6 +13,7 @@
 #include "Core/MainNetworkSettings.h"
 #include "Reward/RewardManager.h"
 #include "Perks/PerkLoadoutComponent.h"
+#include "Perks/PerkPassive.h"
 
 AMainGameMode::AMainGameMode()
 {
@@ -122,6 +123,13 @@ void AMainGameMode::HandlePlayerSpawned(AMainPlayerController* PC)
 		if (PC->PerkLoadoutComponent)
 		{
 			PC->PerkLoadoutComponent->LoadFromRecord(PC->PlayerRecord);
+
+			// 패시브 퍽 효과를 걸고, 바뀐 최대치(현재 GAS 값)로 체력과 마나를 채운다.
+			PerkPassive::Reload(*PC);
+			if (AMainPlayerState* MainPS = PC->GetPlayerState<AMainPlayerState>())
+			{
+				MainPS->RefillStatsToFull();
+			}
 		}
 	}
 

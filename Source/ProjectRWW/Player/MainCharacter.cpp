@@ -360,7 +360,7 @@ void AMainCharacter::BeginPlay()
 		WeaponComponent->SendCurrentEquipStateToBlueprint();
 	}
 
-	// 점프력은 PlayerState의 AttributeSet이 관리한다(InitAbilitySystem에서 ResetStatsToFull 호출 후 동기화됨) -
+	// 점프력은 PlayerState의 AttributeSet이 관리한다(InitAbilitySystem에서 RefillStatsToFull 호출 후 동기화됨) -
 	// 혹시 몰라 한 번 더 동기화만 해준다.
 	SyncJumpPowerFromAttributes();
 
@@ -446,7 +446,7 @@ void AMainCharacter::InitAbilitySystem()
 
 	if (HasAuthority())
 	{
-		MainPS->ResetStatsToFull();
+		MainPS->RefillStatsToFull();
 
 		// 재빙의 시 중복 등록 방지를 위해 먼저 제거 후 다시 건다 (AttrSet->OnDeath와 동일 패턴).
 		OnTakeAnyDamage.RemoveDynamic(this, &AMainCharacter::OnTakeAnyDamage_GAS);

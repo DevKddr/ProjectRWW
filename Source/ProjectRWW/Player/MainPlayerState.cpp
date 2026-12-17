@@ -29,6 +29,7 @@ void AMainPlayerState::BeginPlay()
 
 	if (HasAuthority())
 	{
+		InitBaseStats();
 		SetupRegenEffects();
 	}
 }
@@ -54,7 +55,7 @@ void AMainPlayerState::SetupRegenEffects()
 	AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*ManaRegenSpec.Data);
 }
 
-void AMainPlayerState::ResetStatsToFull()
+void AMainPlayerState::InitBaseStats()
 {
 	UGameInstance* GameInstance = GetGameInstance();
 	UPlayerStatManager* StatManager = GameInstance ? GameInstance->GetSubsystem<UPlayerStatManager>() : nullptr;
@@ -68,11 +69,24 @@ void AMainPlayerState::ResetStatsToFull()
 	AttributeSet->InitMaxHealth(Stat.MaxHP);
 	AttributeSet->InitHealth(Stat.MaxHP);
 	AttributeSet->InitMaxShield(Stat.MaxShield);
-	// 리스폰하면 남아 있던 보호막은 모두 사라진다.
-	AbilitySystemComponent->RemoveActiveEffectsWithTags(FGameplayTagContainer(MainGameplayTags::Effect_Shield.GetTag()));
 	AttributeSet->InitMaxMana(Stat.MaxMana);
 	AttributeSet->InitMana(Stat.MaxMana);
 	AttributeSet->InitWalkSpeed(Stat.WalkSpeed);
 	AttributeSet->InitRunSpeed(Stat.RunSpeed);
 	AttributeSet->InitJumpPower(Stat.JumpPower);
+}
+
+void AMainPlayerState::RefillStatsToFull()
+{
+	if (!AttributeSet)
+	{
+		return;
+	}
+
+	// 리스폰하면 남아 있던 보호막은 모두 사라진다.
+	AbilitySystemComponent->RemoveActiveEffectsWithTags(FGameplayTagContainer(MainGameplayTags::Effect_Shield.GetTag()));
+
+	// 기본값이 아니라 현재 GAS 최대치로 채운다 - 퍽/버프 효과가 걸려 있으면 그 값을 따라간다.
+	AttributeSet->InitHealth(AttributeSet->GetMaxHealth());
+	AttributeSet->InitMana(AttributeSet->GetMaxMana());
 }

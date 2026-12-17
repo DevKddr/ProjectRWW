@@ -32,6 +32,7 @@
 #include "GAS/ShieldSystem.h"
 #include "GAS/MainAttributeSet.h"
 #include "GAS/InputTagAbilitySystemComponent.h"
+#include "Perks/PerkPassive.h"
 
 AMainPlayerController::AMainPlayerController()
 {
@@ -49,6 +50,9 @@ void AMainPlayerController::PostInitializeComponents()
 
 void AMainPlayerController::HandlePerkSlotsChanged()
 {
+	// 장착이 바뀌면 패시브 퍽 효과를 새 장착 상태에 맞게 다시 건다.
+	PerkPassive::Reload(*this);
+
 	// 접속 데이터를 읽기 전이면 저장하지 않는다(빈 기록이 DB를 덮어쓰지 않게).
 	if (PlayerRecord.PlayerID.IsEmpty())
 	{
@@ -495,7 +499,7 @@ void AMainPlayerController::Server_RunDebugAction_Implementation(int32 ActionInd
 	case 2: // 체력/마나 가득 채우기
 		if (AMainPlayerState* MainPS = GetPlayerState<AMainPlayerState>())
 		{
-			MainPS->ResetStatsToFull();
+			MainPS->RefillStatsToFull();
 			MainPS->ForceNetUpdate();
 		}
 		break;

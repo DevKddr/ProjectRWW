@@ -26,6 +26,11 @@ namespace MainGameplayTags
 	// 태그다 - 실제 효과를 설명하는 다른 태그와 같이 부여해서 쓴다.
 	UE_DEFINE_GAMEPLAY_TAG(Effect_ClearOnDeath, "Effect.ClearOnDeath");
 
+	// 패시브 퍽 효과를 한 번에 찾아 떼기 위한 분류 태그(PerkPassive::Reload 참고). 사망 정리 대상이 아니다.
+	UE_DEFINE_GAMEPLAY_TAG(Effect_Perk_Passive, "Effect.Perk.Passive");
+	// PP_2의 SetByCaller 키 - perks.json의 MaxHealthBonus 값을 효과에 실어 보낸다.
+	UE_DEFINE_GAMEPLAY_TAG(Data_MaxHealthBonus, "Data.MaxHealthBonus");
+
 	// UGE_Cooldown(범용)이 SetByCaller로 지속시간을 받는 키 - 모든 스킬의 쿨다운이 공유한다.
 	// 실제로 "어떤 스킬의 쿨다운인지"는 이 값이 아니라 DynamicGrantedTags로 붙는
 	// Cooldown.ItemSkill.* 태그(각 스킬 파일 안에 로컬 정의됨)가 구분한다. 아이템 스킬
