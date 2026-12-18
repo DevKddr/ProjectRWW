@@ -51,3 +51,10 @@ bool UPerkDataManager::GetPerkData(FName Index, FPerkData& OutData) const
 	}
 	return false;
 }
+
+bool UPerkDataManager::TryGetPerkParam(FName PerkIndex, FName ParamName, float& OutValue) const
+{
+	// GetPerkData처럼 구조체를 복사하지 않고 맵에서 바로 읽는다(피해를 받을 때마다 불리는 경로라서).
+	const FPerkData* Found = PerkMap.Find(PerkIndex);
+	return Found && Found->TryGetParam(ParamName, OutValue);
+}

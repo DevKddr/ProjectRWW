@@ -211,6 +211,9 @@ protected:
 	// 피해를 받는 가장 앞 단계. 막는 퍽(PP_1)이 있으면 여기서 끝내고 0을 돌려준다.
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
+	// 이 캐릭터가 받는 피해에 곱할 배율. 피해를 준 쪽의 퍽 등 곱하는 요소를 여기서 모은다. 서버에서만 호출한다.
+	float GetDamageMultiplier(AController* EventInstigator) const;
+
 	// IA_Move가 들어오는 동안 계속 호출
 	void OnMove(const FInputActionValue& Value);
 	// IA_Look이 들어오는 동안 계속 호출

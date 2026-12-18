@@ -19,6 +19,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "PerkData")
 	bool GetPerkData(FName Index, FPerkData& OutData) const;
 
+	// 퍽의 수치 하나를 이름으로 읽는다. 퍽이 없거나 수치 이름이 없으면 false(수치 이름이 없을 때의 로그는 TryGetParam이 남긴다).
+	bool TryGetPerkParam(FName PerkIndex, FName ParamName, float& OutValue) const;
+
 private:
 	bool LoadPerks();
 

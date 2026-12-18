@@ -11,6 +11,7 @@
 #include "Items/InteractionComponent.h"
 #include "Perks/EnemyRevealComponent.h"
 #include "Perks/PerkSkill_PP_1.h"
+#include "Perks/PerkSkill_PP_7.h"
 #include "Core/MainGameMode.h"
 #include "Core/MainGameInstance.h"
 #include "Net/UnrealNetwork.h"
@@ -492,7 +493,25 @@ float AMainCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageE
 	{
 		return 0.0f;
 	}
+
+	// 무기든 다른 피해원이든 이 함수를 지나므로 배율을 여기서 한 번만 곱한다.
+	// 보호막이 아직 줄기 전이라, 보호막을 깨는 그 피해도 배율을 받는다.
+	if (HasAuthority() && DamageAmount > 0.0f)
+	{
+		DamageAmount *= GetDamageMultiplier(EventInstigator);
+	}
+
 	return Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+}
+
+float AMainCharacter::GetDamageMultiplier(AController* EventInstigator) const
+{
+	float Multiplier = 1.0f;
+
+	// 보호막 파쇄(PP_7): 이 캐릭터의 보호막이 남아 있으면 피해가 늘어난다.
+	Multiplier *= PerkSkill_PP_7::GetDamageMultiplier(EventInstigator, this);
+
+	return Multiplier;
 }
 
 void AMainCharacter::OnTakeAnyDamage_GAS(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser)

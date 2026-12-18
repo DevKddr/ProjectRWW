@@ -120,6 +120,16 @@
     "params": { "HealTotal": 50.0, "HealDuration": 10.0, "BuffDuration": 10.0, "FireRateMultiplier": 1.2, "MoveSpeedMultiplier": 1.1 }
   },
   {
+    "index": "PP_7",
+    "type": "Passive",
+    "nameKey": "PP_7_NAME",
+    "descriptionKey": "PP_7_DESC",
+    "iconPath": "/Game/UI/Icons/T_Icon_PP_7.T_Icon_PP_7",
+    "iconColor": "#B79CFF",
+    "cooldown": 0.0,
+    "params": { "ShieldedDamageMultiplier": 1.5 }
+  },
+  {
     "index": "PA_TEST",
     "type": "Active",
     "nameKey": "PA_TEST_NAME",
