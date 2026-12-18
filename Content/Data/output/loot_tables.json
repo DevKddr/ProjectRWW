@@ -13,11 +13,18 @@
     "Supply": {
       "parent": "Default",
       "categoryWeights": { "Weapon": 1, "Item": 3 }
+    },
+    "Debug": {
+      "parent": "Default",
+      "rarityWeights": { "Common": 1, "Rare": 0, "Epic": 0 },
+      "categoryWeights": { "Weapon": 1, "Item": 0 },
+      "excludedItems": ["P_1", "AR_1", "DMR_1", "SMG_2", "MG_1", "P_2"]
     }
   },
   "regions": {
     "Default": { "table": "Default", "spawnChance": 1.0 },
     "Military": { "table": "Military", "spawnChance": 0.8 },
-    "Supply": { "table": "Supply", "spawnChance": 0.8 }
+    "Supply": { "table": "Supply", "spawnChance": 0.8 },
+    "Debug": { "table": "Debug", "spawnChance": 1.0 }
   }
 }

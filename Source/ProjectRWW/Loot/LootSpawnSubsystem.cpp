@@ -8,6 +8,11 @@
 #include "Items/ItemPickupActor.h"
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
+#include "Engine/HitResult.h"
+#include "Components/MeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Math/RotationMatrix.h"
+#include "CollisionQueryParams.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 
@@ -236,8 +241,44 @@ UClass* ULootSpawnSubsystem::ResolvePickupClass(FName ItemIndex)
 AItemPickupActor* ULootSpawnSubsystem::SpawnPickup(UClass* PickupClass, FName ItemIndex, const FTransform& PointTransform)
 {
 	UWorld* World = GetWorld();
+	const ULootSettings* Settings = GetDefault<ULootSettings>();
+
+	FVector Location = PointTransform.GetLocation();
+	FQuat Rotation = PointTransform.GetRotation();
+	FVector Up = FVector::UpVector;
+	FVector GroundPoint = Location;
+	bool bGrounded = false;
+
+	// 1차 보정: 라인 트레이스로 바닥 위치/기울기를 구한다. 못 맞추면 포인트 위치를 그대로 쓴다.
+	if (Settings->bSnapToGround)
+	{
+		FHitResult Hit;
+		if (TraceGround(Location, Hit))
+		{
+			bGrounded = true;
+			GroundPoint = Hit.ImpactPoint;
+			Location = GroundPoint;
+
+			if (Settings->bAlignToSurfaceNormal)
+			{
+				// 너무 가파른 면(벽 등)에서는 기울이지 않는다: 법선의 Z가 허용 각도의 cos 이상일 때만.
+				const double MinNormalZ = FMath::Cos(FMath::DegreesToRadians(static_cast<double>(Settings->MaxAlignSlopeDegrees)));
+				if (Hit.ImpactNormal.Z >= MinNormalZ)
+				{
+					Up = Hit.ImpactNormal.GetSafeNormal();
+					Rotation = FRotationMatrix::MakeFromZX(Up, Rotation.GetForwardVector()).ToQuat();
+				}
+			}
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LootSpawn] 아이템 '%s': 바닥 트레이스 실패(%.0f 위 ~ %.0f 아래) - 포인트 위치를 그대로 사용 (%s)"),
+				*ItemIndex.ToString(), Settings->GroundTraceUp, Settings->GroundTraceDown, *Location.ToCompactString());
+		}
+	}
+
 	// 위치와 회전만 쓰고 스케일은 1로 둔다 - 포인트의 스케일이 픽업 판정 구에 영향을 주지 않게.
-	const FTransform SpawnTransform(PointTransform.GetRotation(), PointTransform.GetLocation(), FVector::OneVector);
+	const FTransform SpawnTransform(Rotation, Location, FVector::OneVector);
 
 	// Deferred로 만들어서 BeginPlay/최초 리플리케이션 전에 ItemIndex를 채운다.
 	AItemPickupActor* Pickup = World->SpawnActorDeferred<AItemPickupActor>(
@@ -249,8 +290,97 @@ AItemPickupActor* ULootSpawnSubsystem::SpawnPickup(UClass* PickupClass, FName It
 
 	Pickup->ItemIndex = ItemIndex;
 	Pickup->FinishSpawning(SpawnTransform);
+
+	// 2차 보정: BP 컴포넌트(메시)가 만들어진 뒤라야 바운드를 알 수 있어서 FinishSpawning 이후에 한다.
+	// 같은 프레임, 최초 리플리케이션 전이므로 클라이언트에는 보정된 위치가 처음부터 전달된다.
+	if (bGrounded && Settings->bAdjustByMeshBounds)
+	{
+		AdjustToMeshBounds(Pickup, GroundPoint, Up);
+	}
+
 	SpawnedPickups.Add(Pickup);
 	return Pickup;
+}
+
+bool ULootSpawnSubsystem::TraceGround(const FVector& PointLocation, FHitResult& OutHit) const
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	const ULootSettings* Settings = GetDefault<ULootSettings>();
+	const FVector Start = PointLocation + FVector::UpVector * Settings->GroundTraceUp;
+	const FVector End = PointLocation - FVector::UpVector * Settings->GroundTraceDown;
+
+	// 복잡한 콜리전(삼각형)으로 맞춰야 울퉁불퉁한 바닥에서도 정확하다. 레이드 시작 시 1회라 비용은 문제 없다.
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(LootGroundTrace), /*bInTraceComplex=*/true);
+	for (const TWeakObjectPtr<AItemPickupActor>& Other : SpawnedPickups)
+	{
+		if (Other.IsValid())
+		{
+			Params.AddIgnoredActor(Other.Get()); // 다른 픽업 위에 얹히지 않게
+		}
+	}
+
+	// 시작점이 이미 지오메트리 안(bStartPenetrating)이면 ImpactPoint를 믿을 수 없으므로 실패로 본다.
+	return World->LineTraceSingleByChannel(OutHit, Start, End, Settings->GroundTraceChannel.GetValue(), Params)
+		&& !OutHit.bStartPenetrating;
+}
+
+void ULootSpawnSubsystem::AdjustToMeshBounds(AItemPickupActor* Pickup, const FVector& GroundPoint, const FVector& Up) const
+{
+	const ULootSettings* Settings = GetDefault<ULootSettings>();
+
+	// 보이는 메시(Static/Skeletal)의 로컬 박스 8꼭짓점을 월드로 옮겨, Up 방향으로 가장 낮은 점을 찾는다.
+	// 월드 AABB 대신 회전이 반영된 꼭짓점을 쓰므로 법선에 맞춰 기울어진 픽업에서도 정확하다.
+	// 판정 구(PickupSphere)는 메시가 아니라서 자동으로 제외된다.
+	double LowestHeight = TNumericLimits<double>::Max();
+	bool bFoundMesh = false;
+
+	TInlineComponentArray<UMeshComponent*> MeshComponents;
+	Pickup->GetComponents<UMeshComponent>(MeshComponents);
+	for (const UMeshComponent* Mesh : MeshComponents)
+	{
+		if (!Mesh || !Mesh->IsVisible() || Mesh->bHiddenInGame)
+		{
+			continue;
+		}
+		if (const UStaticMeshComponent* StaticMeshComp = Cast<UStaticMeshComponent>(Mesh))
+		{
+			if (!StaticMeshComp->GetStaticMesh())
+			{
+				continue;
+			}
+		}
+
+		const FBoxSphereBounds LocalBounds = Mesh->CalcBounds(FTransform::Identity);
+		const FTransform& LocalToWorld = Mesh->GetComponentTransform();
+		for (int32 Corner = 0; Corner < 8; ++Corner)
+		{
+			const FVector Sign((Corner & 1) ? 1.0 : -1.0, (Corner & 2) ? 1.0 : -1.0, (Corner & 4) ? 1.0 : -1.0);
+			const FVector WorldCorner = LocalToWorld.TransformPosition(LocalBounds.Origin + LocalBounds.BoxExtent * Sign);
+			LowestHeight = FMath::Min(LowestHeight, FVector::DotProduct(WorldCorner - GroundPoint, Up));
+			bFoundMesh = true;
+		}
+	}
+
+	if (!bFoundMesh)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LootSpawn] %s: 보이는 메시가 없어 바운드 보정을 건너뜀"), *Pickup->GetName());
+		return;
+	}
+
+	// LowestHeight < 0 이면 바닥에 파묻혀 있고, > 0 이면 떠 있다. Clearance만큼 띄운 위치로 맞춘다.
+	const double Correction = FMath::Clamp(
+		static_cast<double>(Settings->GroundClearance) - LowestHeight,
+		-static_cast<double>(Settings->MaxBoundsCorrection),
+		static_cast<double>(Settings->MaxBoundsCorrection));
+	if (!FMath::IsNearlyZero(Correction, 0.01))
+	{
+		Pickup->AddActorWorldOffset(Up * Correction);
+	}
 }
 
 void ULootSpawnSubsystem::DumpStats() const

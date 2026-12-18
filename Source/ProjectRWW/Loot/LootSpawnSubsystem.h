@@ -9,6 +9,7 @@
 class AItemPickupActor;
 class ALootRegion;
 class ALootSpawnPoint;
+struct FHitResult;
 
 /**
  * 레벨의 ALootSpawnPoint마다 아이템 하나를 뽑아 AItemPickupActor로 스폰한다. 서버(및 스탠드얼론)에서만 동작한다.
@@ -48,6 +49,12 @@ private:
 	UClass* ResolvePickupClass(FName ItemIndex);
 
 	AItemPickupActor* SpawnPickup(UClass* PickupClass, FName ItemIndex, const FTransform& PointTransform);
+
+	// 1차 보정: 포인트 위치 기준 위->아래 라인 트레이스. 바닥에 닿았을 때만 true(시작점이 지오메트리 안이면 false).
+	bool TraceGround(const FVector& PointLocation, FHitResult& OutHit) const;
+
+	// 2차 보정: 픽업의 보이는 메시 최저점(Up 방향 기준)이 GroundPoint에서 Clearance만큼 떠 있도록 액터를 옮긴다.
+	void AdjustToMeshBounds(AItemPickupActor* Pickup, const FVector& GroundPoint, const FVector& Up) const;
 
 	struct FRegionStats
 	{
