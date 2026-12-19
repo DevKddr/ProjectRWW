@@ -9,6 +9,7 @@
     "cooldown": 5.0,
     "manaCost": 500.0,
     "abilityClass": "GA_PerkSkill_PA_1",
+    "equipCost": 4,
     "params": { "DashDistance": 500.0, "DashDuration": 0.1, "DashFovAdd": 20.0 }
   },
   {
@@ -21,6 +22,7 @@
     "cooldown": 8.0,
     "manaCost": 500.0,
     "abilityClass": "GA_PerkSkill_PA_2",
+    "equipCost": 3,
     "params": { "JumpHeight": 500.0, "JumpDuration": 0.15 }
   },
   {
@@ -33,6 +35,7 @@
     "cooldown": 30.0,
     "manaCost": 200.0,
     "abilityClass": "GA_PerkSkill_PA_3",
+    "equipCost": 3,
     "params": { "ScanRange": 3000.0, "RevealDuration": 2.0 }
   },
   {
@@ -45,6 +48,7 @@
     "cooldown": 30.0,
     "manaCost": 300.0,
     "abilityClass": "GA_PerkSkill_PA_4",
+    "equipCost": 4,
     "params": { "ShieldAmount": 30.0, "ShieldDuration": 10.0 }
   },
   {
@@ -57,6 +61,7 @@
     "cooldown": 90.0,
     "manaCost": 0.0,
     "abilityClass": "GA_PerkSkill_PA_5",
+    "equipCost": 2,
     "params": { "HealAmount": 30.0 }
   },
   {
@@ -67,6 +72,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PP_1.T_Icon_PP_1",
     "iconColor": "#F0B955",
     "cooldown": 10.0,
+    "equipCost": 5,
     "params": {}
   },
   {
@@ -77,6 +83,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PP_2.T_Icon_PP_2",
     "iconColor": "#A8E06A",
     "cooldown": 0.0,
+    "equipCost": 3,
     "params": { "MaxHealthBonus": 20.0 }
   },
   {
@@ -87,6 +94,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PP_3.T_Icon_PP_3",
     "iconColor": "#8ED5FE",
     "cooldown": 0.0,
+    "equipCost": 3,
     "params": { "MaxManaBonus": 500.0, "ManaRegenBonus": 10.0 }
   },
   {
@@ -97,6 +105,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PP_4.T_Icon_PP_4",
     "iconColor": "#F0B955",
     "cooldown": 0.0,
+    "equipCost": 3,
     "params": { "ShieldAmount": 30.0, "ShieldDuration": 0.0 }
   },
   {
@@ -107,6 +116,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PP_5.T_Icon_PP_5",
     "iconColor": "#FF7E73",
     "cooldown": 0.0,
+    "equipCost": 4,
     "params": { "MaxHealthBonus": -20.0, "MoveSpeedMultiplier": 1.2, "FireRateMultiplier": 1.1 }
   },
   {
@@ -117,6 +127,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PP_6.T_Icon_PP_6",
     "iconColor": "#FF7E73",
     "cooldown": 0.0,
+    "equipCost": 5,
     "params": { "HealTotal": 50.0, "HealDuration": 10.0, "BuffDuration": 10.0, "FireRateMultiplier": 1.2, "MoveSpeedMultiplier": 1.1 }
   },
   {
@@ -127,6 +138,7 @@
     "iconPath": "/Game/UI/Icons/T_Icon_PP_7.T_Icon_PP_7",
     "iconColor": "#B79CFF",
     "cooldown": 0.0,
+    "equipCost": 4,
     "params": { "ShieldedDamageMultiplier": 1.5 }
   },
   {
@@ -134,9 +146,10 @@
     "type": "Active",
     "nameKey": "PA_TEST_NAME",
     "descriptionKey": "PA_TEST_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconPath": "/Game/UI/Icons/T_Icon_Test.T_Icon_Test",
     "iconColor": "#F0B955",
     "cooldown": 5.0,
+    "equipCost": 1,
     "params": {}
   },
   {
@@ -144,9 +157,10 @@
     "type": "Passive",
     "nameKey": "PP_TEST_NAME",
     "descriptionKey": "PP_TEST_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconPath": "/Game/UI/Icons/T_Icon_Test.T_Icon_Test",
     "iconColor": "#F0B955",
     "cooldown": 0.0,
+    "equipCost": 1,
     "params": { "Duration": 4.0, "RefreshOnReuse": 1.0 }
   },
   {
@@ -154,9 +168,10 @@
     "type": "Passive",
     "nameKey": "PP_TEST2_NAME",
     "descriptionKey": "PP_TEST2_DESC",
-    "iconPath": "/Game/UI/Icons/T_Icon_PerkShield.T_Icon_PerkShield",
+    "iconPath": "/Game/UI/Icons/T_Icon_Test.T_Icon_Test",
     "iconColor": "#F0B955",
     "cooldown": 0.0,
+    "equipCost": 1,
     "params": {}
   }
 ]

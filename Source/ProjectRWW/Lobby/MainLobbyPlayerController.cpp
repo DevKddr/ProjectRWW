@@ -37,6 +37,7 @@ AMainLobbyPlayerController::AMainLobbyPlayerController()
 	InventoryComponent = CreateDefaultSubobject<UMainInventoryComponent>(TEXT("InventoryComponent"));
 	StorageComponent = CreateDefaultSubobject<UMainStorageComponent>(TEXT("StorageComponent"));
 	PerkLoadoutComponent = CreateDefaultSubobject<UPerkLoadoutComponent>(TEXT("PerkLoadoutComponent"));
+	PerkLoadoutComponent->bClientCanChangeLoadout = true;   // 로비에서만 클라이언트의 장착 변경 요청을 받는다(인게임은 기본값 꺼짐)
 }
 
 void AMainLobbyPlayerController::PostInitializeComponents()

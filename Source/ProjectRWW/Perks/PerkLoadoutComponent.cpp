@@ -2,6 +2,7 @@
 
 #include "PerkLoadoutComponent.h"
 #include "PerkDataManager.h"
+#include "PlayerBaseStat/PlayerStatManager.h"
 #include "Database/MainPlayerRecord.h"
 #include "GAS/GameplayEffects/GE_Cooldown.h"
 #include "GAS/MainGameplayTags.h"
@@ -163,6 +164,18 @@ bool UPerkLoadoutComponent::EquipPerk(EPerkSlot PerkSlot, FName PerkIndex)
 		return false;
 	}
 
+	// 비용 한도: 교체될 칸의 퍽은 빼고 새 퍽을 더한 최종 합계가 한도를 넘으면 실패한다.
+	// 실패해도 기존 장착과 진행 중인 활성화는 그대로 둔다(아래 EndActivePerk보다 먼저 검사하는 이유).
+	const int32 TotalAfter = SumEquipCost(PerkSlot) + PerkData.EquipCost;
+	const int32 CostLimit = GetEquipCostLimit();
+	if (TotalAfter > CostLimit)
+	{
+		// 임시 로그: 실패 연출(화면 애니메이션)을 만들면 이 로그 대신 본인 화면에 연출을 보낸다.
+		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 장착 실패 - 비용 한도 초과: %s (합계 %d / 한도 %d)"),
+			*PerkIndex.ToString(), TotalAfter, CostLimit);
+		return false;
+	}
+
 	// 바꾸기 전에 진행 중인 활성화를 끝낸다(그 퍽의 쿨다운이 시작된다).
 	EndActivePerk(PerkSlot);
 
@@ -206,6 +219,93 @@ bool UPerkLoadoutComponent::UnequipPerk(EPerkSlot PerkSlot)
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 해제: %s - [%s]"), *GetNameSafe(GetOwner()), *DescribePerkSlots(PerkSlots));
 	OnPerkSlotsChanged.Broadcast();
 	return true;
+}
+
+int32 UPerkLoadoutComponent::SumEquipCost(TOptional<EPerkSlot> ExcludeSlot) const
+{
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UPerkDataManager* PerkDataManager = GameInstance ? GameInstance->GetSubsystem<UPerkDataManager>() : nullptr;
+	if (!PerkDataManager)
+	{
+		return 0;
+	}
+
+	int32 Total = 0;
+	for (const FPerkSlotEntry& Entry : PerkSlots)
+	{
+		const bool bExcluded = ExcludeSlot.IsSet() && Entry.Slot == ExcludeSlot.GetValue();
+		FPerkData Data;
+		if (!bExcluded && PerkDataManager->GetPerkData(Entry.PerkIndex, Data))
+		{
+			Total += Data.EquipCost;
+		}
+	}
+	return Total;
+}
+
+int32 UPerkLoadoutComponent::GetEquippedCostTotal() const
+{
+	return SumEquipCost(TOptional<EPerkSlot>());
+}
+
+int32 UPerkLoadoutComponent::GetEquipCostLimit() const
+{
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UPlayerStatManager* StatManager = GameInstance ? GameInstance->GetSubsystem<UPlayerStatManager>() : nullptr;
+	return StatManager ? StatManager->GetBaseStat().PerkCostLimit : 0;
+}
+
+void UPerkLoadoutComponent::Server_EquipPerk_Implementation(EPerkSlot PerkSlot, FName PerkIndex)
+{
+	// 비용 한도, 이미 장착, 슬롯 종류 검사는 EquipPerk가 한다.
+	if (bClientCanChangeLoadout)
+	{
+		EquipPerk(PerkSlot, PerkIndex);
+	}
+}
+
+void UPerkLoadoutComponent::Server_UnequipPerk_Implementation(EPerkSlot PerkSlot)
+{
+	if (bClientCanChangeLoadout)
+	{
+		UnequipPerk(PerkSlot);
+	}
+}
+
+void UPerkLoadoutComponent::OnRep_PerkSlots()
+{
+	OnLoadoutChanged.Broadcast();
+}
+
+int32 UPerkLoadoutComponent::GetEquippedCostExcluding(EPerkSlot SelectedSlot) const
+{
+	return SumEquipCost(SelectedSlot);
+}
+
+EPerkEntryState UPerkLoadoutComponent::GetEntryState(EPerkSlot SelectedSlot, FName PerkIndex) const
+{
+	if (GetEquippedPerk(SelectedSlot) == PerkIndex)
+	{
+		return EPerkEntryState::Equipped;
+	}
+
+	// 같은 칸은 위에서 걸렀으므로, 장착 중이면 다른 칸이다(서버의 "이미 장착한 퍽" 검사와 같은 규칙).
+	EPerkSlot OtherSlot;
+	if (FindEquippedSlot(PerkIndex, OtherSlot))
+	{
+		return EPerkEntryState::EquippedElsewhere;
+	}
+
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UPerkDataManager* PerkDataManager = GameInstance ? GameInstance->GetSubsystem<UPerkDataManager>() : nullptr;
+	FPerkData Data;
+	if (!PerkDataManager || !PerkDataManager->GetPerkData(PerkIndex, Data))
+	{
+		return EPerkEntryState::TooExpensive;
+	}
+
+	return SumEquipCost(SelectedSlot) + Data.EquipCost > GetEquipCostLimit()
+		? EPerkEntryState::TooExpensive : EPerkEntryState::Available;
 }
 
 FName UPerkLoadoutComponent::GetEquippedPerk(EPerkSlot PerkSlot) const

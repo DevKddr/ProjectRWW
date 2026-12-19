@@ -5,6 +5,9 @@
 #include "Misc/Paths.h"
 #include "JsonObjectConverter.h"
 
+// 주의: Dashboard 에셋 수집 경로(Content/Core/*, Content/UI/*) 안에 두어야 한다(ST_Items와 같은 폴더).
+const FName UPerkDataManager::PerkStringTableId = TEXT("/Game/Core/Text/ST_Perks.ST_Perks");
+
 void UPerkDataManager::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
@@ -35,11 +38,47 @@ bool UPerkDataManager::LoadPerks()
 	}
 
 	PerkMap.Empty();
+	PerkOrder.Empty();
 	for (const FPerkData& Entry : Parsed)
 	{
 		PerkMap.Add(Entry.Index, Entry);
+		PerkOrder.Add(Entry.Index);
 	}
 	return true;
+}
+
+FText UPerkDataManager::GetPerkNameText(FName Index) const
+{
+	const FPerkData* Found = PerkMap.Find(Index);
+	if (!Found || Found->NameKey.IsNone())
+	{
+		return FText::GetEmpty();
+	}
+	// FindOrFullyLoad: 기본 정책은 문자열 표를 비동기로 로드하고 그 전엔 "<MISSING STRING TABLE ENTRY>"를 돌려준다.
+	// 목록을 처음 그릴 때부터 올바른 문장이 나오도록 동기 로드한다(ItemDataManager와 같은 방식).
+	return FText::FromStringTable(PerkStringTableId, Found->NameKey.ToString(), EStringTableLoadingPolicy::FindOrFullyLoad);
+}
+
+FText UPerkDataManager::GetPerkDescriptionText(FName Index) const
+{
+	const FPerkData* Found = PerkMap.Find(Index);
+	if (!Found || Found->DescriptionKey.IsNone())
+	{
+		return FText::GetEmpty();
+	}
+	return FText::FromStringTable(PerkStringTableId, Found->DescriptionKey.ToString(), EStringTableLoadingPolicy::FindOrFullyLoad);
+}
+
+void UPerkDataManager::GetPerksOfType(EPerkType Type, TArray<FPerkData>& OutPerks) const
+{
+	for (const FName& Index : PerkOrder)
+	{
+		const FPerkData* Found = PerkMap.Find(Index);
+		if (Found && Found->Type == Type)
+		{
+			OutPerks.Add(*Found);
+		}
+	}
 }
 
 bool UPerkDataManager::GetPerkData(FName Index, FPerkData& OutData) const

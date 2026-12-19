@@ -1288,7 +1288,7 @@ void UMainWeaponComponent::FireShot(const FVector_NetQuantize& TraceStart, const
 					if (AMainPlayerController* VictimController = Cast<AMainPlayerController>(HitPawn->GetController()))
 					{
 						FVictimHit& Entry = VictimHits.FindOrAdd(VictimController);
-						Entry.Damage += AppliedDamage;
+						Entry.Damage += ActualDamage;
 						Entry.bHeadshot |= bHeadshot;
 					}
 				}

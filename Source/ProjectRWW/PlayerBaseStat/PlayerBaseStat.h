@@ -52,5 +52,10 @@ public:
 	// 보호막(추가 생명력) 상한. 0이면 보호막을 받을 수 없다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "PlayerStat")
 	float MaxShield = 0.f;
+
+	// 퍽 장착 포인트 한도. 장착한 퍽의 equipCost 합계가 이 값을 넘을 수 없다.
+	// JSON에 이 항목이 없어도 기본값 10으로 동작한다(엑셀/변환기에 열을 추가하기 전까지).
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "PlayerStat")
+	int32 PerkCostLimit = 10;
 };
 

@@ -4,6 +4,7 @@
 #include "MainLobbyPlayerController.h"
 #include "Database/MainPlayerDataRepository.h"
 #include "Database/MainSessionServerStatusRepository.h"
+#include "Core/MainNetworkSettings.h"
 #include "GameFramework/PlayerState.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -23,7 +24,16 @@ FString AMainLobbyGameMode::InitNewPlayer(APlayerController* NewPlayerController
 
 	// URL의 예약 키인 "Name"은 OSS(Online Subsystem)가 우선적으로 덮어써서 무시된다.
 	// 그래서 우리만의 커스텀 키 "PlayerID"로 받아서, Super가 끝난 뒤 마지막으로 이름을 설정한다.
-	const FString ParsedPlayerID = UGameplayStatics::ParseOption(Options, TEXT("PlayerID"));
+	FString ParsedPlayerID = UGameplayStatics::ParseOption(Options, TEXT("PlayerID"));
+
+#if !UE_BUILD_SHIPPING
+	// 타이틀을 거치지 않고 로비 맵을 바로 실행하면 접속 옵션에 PlayerID가 없다 — 그때만 테스트 ID를 쓴다.
+	if (ParsedPlayerID.IsEmpty())
+	{
+		ParsedPlayerID = GetDefault<UMainNetworkSettings>()->DevTestPlayerID;
+	}
+#endif
+
 	if (!ParsedPlayerID.IsEmpty())
 	{
 		ChangeName(NewPlayerController, ParsedPlayerID, false);

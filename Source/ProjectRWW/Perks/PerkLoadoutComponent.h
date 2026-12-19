@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "GameplayTagContainer.h"
 #include "GameplayAbilitySpecHandle.h"
+#include "PerkListEntry.h"
 #include "PerkLoadoutComponent.generated.h"
 
 struct FMainPlayerRecord;
@@ -36,6 +37,9 @@ struct FPerkSlotEntry
 
 // 서버에서 슬롯이 바뀌었을 때. 컴포넌트를 가진 컨트롤러가 받아서 DB에 저장한다.
 DECLARE_MULTICAST_DELEGATE(FOnPerkSlotsChanged);
+
+// 클라이언트에서 장착 목록이 복제되어 도착했을 때. 화면(장비 목록)이 연결해서 다시 그린다.
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPerkLoadoutChanged);
 
 // 플레이어가 장착한 퍽. 로비/인게임 PlayerController가 함께 쓴다.
 UCLASS()
@@ -71,11 +75,39 @@ public:
 	// 이 퍽을 장착한 칸을 찾는다. 장착하지 않았으면 false.
 	bool FindEquippedSlot(FName PerkIndex, EPerkSlot& OutSlot) const;
 
+	// 지금 장착한 퍽의 비용 합계와 플레이어 한도. 화면 표시용으로도 쓴다.
+	UFUNCTION(BlueprintPure, Category = "Perk")
+	int32 GetEquippedCostTotal() const;
+
+	UFUNCTION(BlueprintPure, Category = "Perk")
+	int32 GetEquipCostLimit() const;
+
 	// 슬롯의 "활성화 중" 태그. 슬롯을 추가하면 이 함수에도 case를 더한다.
 	static FGameplayTag GetActiveTag(EPerkSlot PerkSlot);
 
 	// 서버 전용. 퍽을 사용한다. 지속시간이 있으면 활성화한 뒤 끝날 때 쿨다운, 없으면 바로 쿨다운.
 	bool ActivatePerk(EPerkSlot PerkSlot);
+
+	// 클라이언트가 서버에 장착/해제를 요청한다. bClientCanChangeLoadout가 켜진 컴포넌트(로비 컨트롤러)만 서버가 받아 준다.
+	UFUNCTION(Server, Reliable)
+	void Server_EquipPerk(EPerkSlot PerkSlot, FName PerkIndex);   // PerkSlot: 장착할 칸, PerkIndex: 예 "PP_2"
+
+	UFUNCTION(Server, Reliable)
+	void Server_UnequipPerk(EPerkSlot PerkSlot);
+
+	// 경기 중 클라이언트가 장착을 바꾸지 못하게 기본은 꺼 두고, 로비 컨트롤러가 생성자에서 켠다.
+	UPROPERTY(EditDefaultsOnly, Category = "Perk")
+	bool bClientCanChangeLoadout = false;
+
+	// 장착 목록이 클라이언트에 도착할 때마다 방송한다. 화면이 연결해서 목록을 다시 그린다.
+	UPROPERTY(BlueprintAssignable, Category = "Perk")
+	FOnPerkLoadoutChanged OnLoadoutChanged;
+
+	// SelectedSlot 칸을 기준으로 이 퍽의 상태. 서버의 EquipPerk와 같은 규칙이다(이미 장착, 포인트 한도).
+	EPerkEntryState GetEntryState(EPerkSlot SelectedSlot, FName PerkIndex) const;
+
+	// SelectedSlot 칸의 퍽은 빼고 센 비용 합계(그 칸을 바꿀 때 쓸 수 있는 포인트 계산용).
+	int32 GetEquippedCostExcluding(EPerkSlot SelectedSlot) const;
 
 	// 디버그 명령용. 출시 빌드에서는 서버가 무시한다.
 	UFUNCTION(Server, Reliable)
@@ -109,12 +141,18 @@ private:
 	// 서버 전용. 액티브 칸 퍽의 어빌리티를 지급하고, 이전에 지급한 것은 회수한다.
 	void RefreshActivePerkAbility();
 
+	// 장착한 퍽의 비용 합계. ExcludeSlot이 있으면 그 칸의 퍽은 뺀다(교체될 칸을 제외하고 계산할 때 쓴다).
+	int32 SumEquipCost(TOptional<EPerkSlot> ExcludeSlot) const;
+
 	// 서버에서만 쓴다.
 	FGameplayAbilitySpecHandle ActivePerkAbilityHandle;
 
 	// 장착한 것만 담는다. 목록에 없는 슬롯은 빈 칸이다. (TMap은 복제가 안 돼서 배열을 쓴다)
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_PerkSlots)
 	TArray<FPerkSlotEntry> PerkSlots;
+
+	UFUNCTION()
+	void OnRep_PerkSlots();
 
 	// 클라이언트에서만 쓴다. 복제하지 않는다.
 	TMap<EPerkSlot, int32> TriggerCounts;

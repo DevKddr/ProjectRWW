@@ -46,6 +46,10 @@ struct FPerkData
 	UPROPERTY(BlueprintReadOnly, Category = "Perk")
 	float ManaCost = 0.0f;
 
+	// 장착에 드는 포인트. 장착한 퍽의 합계가 플레이어 한도(PerkCostLimit)를 넘으면 장착할 수 없다.
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	int32 EquipCost = 0;
+
 	// 액티브 칸에 장착하면 지급하는 C++ 어빌리티 클래스 이름(U 접두사 없이). 비어 있으면 지급하지 않는다.
 	UPROPERTY(BlueprintReadOnly, Category = "Perk")
 	FName AbilityClass;
