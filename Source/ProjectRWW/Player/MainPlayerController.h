@@ -55,6 +55,11 @@ public:
 	UPROPERTY(Replicated)
 	int32 KillStreak = 0;
 
+	// 이번 생존 동안의 누적값(서버 전용, 사망 때 사망 화면으로 보내고 0으로 리셋). DB에 저장 안 함.
+	float LifeDamageDealt = 0.0f;
+	int32 LifeCreditGained = 0;
+	double LifeSpawnTime = 0.0;   // 스폰 시각(월드 시간, 서버). 생존 시간 계산용
+
 	// 서버가 "죽었다"고 판단한 상태. 리스폰/로비복귀 RPC의 유효성 검증에 사용 —
 	// 이게 없으면 살아있는 클라이언트가 임의로 RPC를 호출해 악용할 수 있다.
 	bool bIsDead = false;
@@ -94,7 +99,7 @@ public:
 	TObjectPtr<UPerkLoadoutComponent> PerkLoadoutComponent;
 
 	UFUNCTION(Client, Reliable)
-	void Client_OnPlayerDied(const FMainPlayerRecord& Record, int32 FinalKillStreak);
+	void Client_OnPlayerDied(const FMainPlayerRecord& Record, int32 FinalKillStreak, float DamageDealt, int32 CreditGained, float AliveSeconds, const FString& KillerName, const FString& KillerWeapon, int32 KillDistanceM);
 
 	// 서버 -> 쏜 사람: "네 총알이 캐릭터에 맞았다". 화면 표시용이라 유실돼도 게임에 영향이 없어 Unreliable로 보낸다.
 	UFUNCTION(Client, Unreliable)
@@ -117,6 +122,10 @@ public:
 	// 디버그용: 피격 연출 확인. 단발 / 연속(다시 입력하면 중지) / 회복.
 	UFUNCTION(Exec)
 	void RWW_HitTest();
+
+	// 디버그용: 사망 화면을 바로 띄운다 (실제로 죽지 않음).
+	UFUNCTION(Exec)
+	void RWW_DeathTest();
 
 	UFUNCTION(Exec)
 	void RWW_HitBurst();
@@ -313,6 +322,10 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Death")
 	TSubclassOf<class UMainDeathWidget> DeathWidgetClass;
+
+	// true면 DeathWidgetClass 대신 C++ 사망 화면(UDeathScreenWidget)을 사용한다.
+	UPROPERTY(EditDefaultsOnly, Category = "Death")
+	bool bUseDeathScreenUI = true;
 
 	UPROPERTY(EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<class UMainHUDWidget> HUDWidgetClass;

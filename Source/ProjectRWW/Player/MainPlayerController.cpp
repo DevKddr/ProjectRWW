@@ -2,6 +2,7 @@
 
 #include "MainPlayerController.h"
 #include "MainDeathWidget.h"
+#include "DeathScreenWidget.h"
 #include "MainHUDWidget.h"
 #include "InteractionHUDWidget.h"
 #include "Core/MainNetworkSettings.h"
@@ -229,6 +230,13 @@ void AMainPlayerController::Client_OnHitFeedback_Implementation(const FVector_Ne
 	HitFeedbackComponent->NotifyHit(SourceLocation, Kind);
 }
 
+void AMainPlayerController::RWW_DeathTest()
+{
+	FMainPlayerRecord Record;
+	Record.Credit = 5380;
+	Client_OnPlayerDied(Record, 3, 1240.f, 180, 161.f, TEXT("Viper_07"), TEXT("M4A1"), 42);
+}
+
 void AMainPlayerController::RWW_HitTest()
 {
 	Server_DebugHit(HitFeedbackComponent->GetDebugHitDamage(), FMath::FRandRange(-180.0f, 180.0f));
@@ -315,20 +323,43 @@ void AMainPlayerController::HideSkillProgress()
 	}
 }
 
-void AMainPlayerController::Client_OnPlayerDied_Implementation(const FMainPlayerRecord& Record, int32 FinalKillStreak)
+void AMainPlayerController::Client_OnPlayerDied_Implementation(const FMainPlayerRecord& Record, int32 FinalKillStreak, float DamageDealt, int32 CreditGained, float AliveSeconds, const FString& KillerName, const FString& KillerWeapon, int32 KillDistanceM)
 {
 	// 사망 시엔 사망 UI만 남기고 다른 목적으로 열려있던 UI는 전부 닫는다.
 	CloseAllGameplayUI();
 
-	if (DeathWidgetClass)
+	TSubclassOf<UMainDeathWidget> WidgetClass = bUseDeathScreenUI ? TSubclassOf<UMainDeathWidget>(UDeathScreenWidget::StaticClass()) : DeathWidgetClass;
+	if (WidgetClass)
 	{
-		DeathWidgetInstance = CreateWidget<UMainDeathWidget>(this, DeathWidgetClass);
+		DeathWidgetInstance = CreateWidget<UMainDeathWidget>(this, WidgetClass);
 		if (DeathWidgetInstance)
 		{
 			DeathWidgetInstance->PlayerRecord = Record;
 			DeathWidgetInstance->FinalKillStreak = FinalKillStreak;
-			DeathWidgetInstance->AddToViewport();
-			SetInputMode(FInputModeUIOnly());
+			if (UDeathScreenWidget* Screen = Cast<UDeathScreenWidget>(DeathWidgetInstance))
+			{
+				// 처치·연속 처치·가한 피해·크레딧은 실제 값. 나머지(처치자, 생존 시간 등)는 아직 더미.
+				FDeathScreenData Data = UDeathScreenWidget::MakeDummyData();
+				Data.CreditTotal = Record.Credit;
+				Data.Kills = FinalKillStreak;   // 사망 때 리셋되므로 이번 생존의 처치 수와 같다
+				Data.Streak = FinalKillStreak;
+				Data.Damage = FMath::RoundToInt(DamageDealt);
+				Data.CreditGain = CreditGained;
+				Data.AliveSec = FMath::Max(0, FMath::FloorToInt(AliveSeconds));
+				Data.KillerName = FText::FromString(KillerName);
+				Data.WeaponName = FText::FromString(KillerWeapon);
+				Data.HitPart = FText::GetEmpty();
+				Data.DistanceM = KillDistanceM;
+				Data.CreditPerKill = 0;   // 0이면 상세 문구를 "처치 N회"로 표시
+				Screen->Show(Data);   // 내부에서 AddToViewport
+			}
+			else
+			{
+				DeathWidgetInstance->AddToViewport();
+			}
+			FInputModeUIOnly InputMode;
+			InputMode.SetWidgetToFocus(DeathWidgetInstance->TakeWidget());   // Space / Esc 입력을 받기 위해
+			SetInputMode(InputMode);
 			SetShowMouseCursor(true);
 		}
 	}

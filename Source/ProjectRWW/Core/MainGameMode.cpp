@@ -12,6 +12,7 @@
 #include "Items/InventorySlotSerialization.h"
 #include "Core/MainNetworkSettings.h"
 #include "Reward/RewardManager.h"
+#include "Weapons/WeaponDataManager.h"
 #include "Perks/PerkLoadoutComponent.h"
 #include "Perks/PerkPassive.h"
 #include "Perks/PerkSkill_PP_4.h"
@@ -106,6 +107,9 @@ void AMainGameMode::HandlePlayerSpawned(AMainPlayerController* PC)
 		return;
 	}
 
+	// 이번 생존의 시작 시각(최초 접속/리스폰 공통) - 사망 화면의 생존 시간 계산용.
+	PC->LifeSpawnTime = GetWorld()->GetTimeSeconds();
+
 	// 배열이 아직 0칸이면 이 컨트롤러로는 한 번도 초기화한 적이 없다는 뜻(완전히 최초 접속) -
 	// 리스폰 때는 이미 36칸으로 맞춰져 있어 이 블록을 건너뛴다.
 	// 로비에서 로드했던 걸 넘겨받는 게 아니라, 세션 서버가 같은 PlayerID로 독립적으로 다시 로드한다.
@@ -173,6 +177,32 @@ void AMainGameMode::HandlePlayerDeath(APlayerController* Victim, AController* Ki
 
 	VictimController->bIsDead = true;
 
+	// 사망 화면용 처치자 정보 - 피해자 폰이 파괴되기 전에 거리를 구해둔다. 자살/자진 이탈이면 비운다.
+	FString KillerNameText;
+	FString KillerWeaponText;
+	int32 KillDistanceM = 0;
+	if (const AMainPlayerController* KillerPC = Cast<AMainPlayerController>(Killer))
+	{
+		if (KillerPC != VictimController)
+		{
+			KillerNameText = KillerPC->PlayerRecord.PlayerName.IsEmpty() ? KillerPC->PlayerRecord.PlayerID : KillerPC->PlayerRecord.PlayerName;
+			if (const AMainCharacter* KillerChar = Cast<AMainCharacter>(KillerPC->GetPawn()))
+			{
+				if (KillerChar->WeaponComponent && KillerChar->WeaponComponent->HasWeaponEquipped())
+				{
+					if (const UWeaponDataManager* WeaponData = GetGameInstance() ? GetGameInstance()->GetSubsystem<UWeaponDataManager>() : nullptr)
+					{
+						KillerWeaponText = WeaponData->GetWeaponDisplayName(KillerChar->WeaponComponent->GetWeaponIndex()).ToString();
+					}
+				}
+				if (const APawn* VictimPawnForDist = VictimController->GetPawn())
+				{
+					KillDistanceM = FMath::RoundToInt(FVector::Dist(KillerChar->GetActorLocation(), VictimPawnForDist->GetActorLocation()) / 100.0f);
+				}
+			}
+		}
+	}
+
 	// 가해자가 있고 자기 자신이 아닐 때만 킬 카운트 반영 (자살/자진 이탈 등은 제외)
 	AMainPlayerController* KillerController = Cast<AMainPlayerController>(Killer);
 	if (KillerController && KillerController != VictimController)
@@ -201,6 +231,7 @@ void AMainGameMode::HandlePlayerDeath(APlayerController* Victim, AController* Ki
 			UE_LOG(LogTemp, Log, TEXT("[ProjectRWW] 킬 보상: %s %d연속 킬"),
 				*KillerController->PlayerRecord.PlayerID, KillerController->KillStreak);
 			Notice.Credit = Rewards->GrantReward(KillerController, RewardIds).Credit;
+			KillerController->LifeCreditGained += Notice.Credit;
 		}
 
 		// 킬 확인 마커/소리와 처치 팝업 - 총 외의 킬(스킬 등)도 여기 한 곳에서, 지급이 끝난 뒤 한 번에 보낸다.
@@ -247,8 +278,10 @@ void AMainGameMode::HandlePlayerDeath(APlayerController* Victim, AController* Ki
 		VictimPawn->Destroy();
 	}
 
-	VictimController->Client_OnPlayerDied(VictimController->PlayerRecord, VictimController->KillStreak);
+	VictimController->Client_OnPlayerDied(VictimController->PlayerRecord, VictimController->KillStreak, VictimController->LifeDamageDealt, VictimController->LifeCreditGained, static_cast<float>(GetWorld()->GetTimeSeconds() - VictimController->LifeSpawnTime), KillerNameText, KillerWeaponText, KillDistanceM);
 	VictimController->KillStreak = 0;
+	VictimController->LifeDamageDealt = 0.0f;
+	VictimController->LifeCreditGained = 0;
 }
 
 void AMainGameMode::HandleExtraction(APlayerController* Player)

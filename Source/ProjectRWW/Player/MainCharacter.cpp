@@ -501,7 +501,18 @@ float AMainCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageE
 		DamageAmount *= GetDamageMultiplier(EventInstigator);
 	}
 
-	return Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	const float AppliedDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	// 가해자의 이번 생존 가한 피해 누적(사망 화면용). 자해는 제외.
+	if (HasAuthority() && AppliedDamage > 0.0f && EventInstigator && EventInstigator != GetController())
+	{
+		if (AMainPlayerController* Attacker = Cast<AMainPlayerController>(EventInstigator))
+		{
+			Attacker->LifeDamageDealt += AppliedDamage;
+		}
+	}
+
+	return AppliedDamage;
 }
 
 float AMainCharacter::GetDamageMultiplier(AController* EventInstigator) const
