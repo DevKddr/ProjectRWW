@@ -43,4 +43,8 @@ struct FMainPlayerRecord
 	// 장착한 퍽을 직렬화한 문자열. 해석은 UPerkLoadoutComponent가 한다.
 	UPROPERTY(BlueprintReadOnly)
 	FString PerkSlots = TEXT("{}");
+
+	// 해금한 퍽 번호의 JSON 배열. 해석은 UPerkLoadoutComponent가 한다.
+	UPROPERTY(BlueprintReadOnly)
+	FString OwnedPerks = TEXT("[]");
 };

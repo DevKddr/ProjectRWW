@@ -1,28 +1,31 @@
 Key,SourceString
 PA_1_NAME,질주
-PA_1_DESC,짧은 거리를 순식간에 돌진한다.
+PA_1_DESC,앞으로 {DashDistance_M}m를 순식간에 돌진한다.
 PA_2_NAME,도약
-PA_2_DESC,수직으로 높이 뛰어오른다.
+PA_2_DESC,수직으로 {JumpHeight_M}m 높이 뛰어오른다.
 PA_3_NAME,탐지
-PA_3_DESC,주변 적의 위치를 잠시 드러낸다.
+PA_3_DESC,반경 {ScanRange_M}m 안의 적 위치를 {RevealDuration}초 동안 드러낸다.
 PA_4_NAME,보호막
-PA_4_DESC,일정 시간 피해를 막는 보호막을 만든다.
+PA_4_DESC,<green>{ShieldAmount}</>의 피해를 막는 보호막을 {ShieldDuration}초 동안 만든다.
 PA_5_NAME,응급 치료
-PA_5_DESC,체력을 즉시 회복한다.
+PA_5_DESC,체력을 즉시 <green>{HealAmount}</> 회복한다.
 PP_1_NAME,막기
-PP_1_DESC,10초마다 받는 피해를 한 번 무효로 만든다.
+PP_1_DESC,{Cooldown}초마다 받는 피해를 한 번 무효로 만든다.
 PP_2_NAME,강화 체력
-PP_2_DESC,최대 체력이 20 늘어난다.
+PP_2_DESC,최대 체력이 <green>{MaxHealthBonus}</> 늘어난다.
 PP_3_NAME,마나 확장
-PP_3_DESC,최대 마나와 마나 회복이 늘어난다.
+PP_3_DESC,"최대 마나가 <green>{MaxManaBonus}</>, 마나 회복량이 <green>{ManaRegenBonus}</> 늘어난다."
 PP_4_NAME,처치 방어
-PP_4_DESC,처치하면 보호막을 얻는다.
+PP_4_DESC,적을 처치하면 <green>{ShieldAmount}</>의 보호막을 얻는다.
 PP_5_NAME,질주 본능
-PP_5_DESC,이동·연사 속도가 오르고 최대 체력이 줄어든다.
+PP_5_DESC,"이동 속도 <green>{MoveSpeedMultiplier_Pct}%</> 증가
+연사 속도 <green>{FireRateMultiplier_Pct}%</> 증가
+최대 체력 <red>{MaxHealthBonus_Abs}</> 감소"
 PP_6_NAME,전투 회복
-PP_6_DESC,처치하면 체력을 회복하고 빨라진다.
+PP_6_DESC,"처치하면 {HealDuration}초 동안 체력을 <green>{HealTotal}</> 회복한다.
+{BuffDuration}초 동안 연사 속도 <green>{FireRateMultiplier_Pct}%</>, 이동 속도 <green>{MoveSpeedMultiplier_Pct}%</> 증가"
 PP_7_NAME,보호막 파쇄
-PP_7_DESC,보호막이 있는 적에게 주는 피해가 늘어난다.
+PP_7_DESC,보호막이 있는 적에게 주는 피해가 <green>{ShieldedDamageMultiplier_Pct}%</> 늘어난다.
 PA_TEST_NAME,테스트 액티브
 PA_TEST_DESC,개발용 퍽
 PP_TEST_NAME,테스트 패시브

@@ -50,6 +50,11 @@ struct FPerkData
 	UPROPERTY(BlueprintReadOnly, Category = "Perk")
 	int32 EquipCost = 0;
 
+	// true면 해금해야 장착할 수 있다(JSON 키 "locked", 빠뜨리면 처음부터 보유).
+	// JSON 변환기가 이름으로 키를 찾으므로 b 접두사를 붙이지 않는다(WeaponData의 CanReload와 같은 방식).
+	UPROPERTY(BlueprintReadOnly, Category = "Perk")
+	bool Locked = false;
+
 	// 액티브 칸에 장착하면 지급하는 C++ 어빌리티 클래스 이름(U 접두사 없이). 비어 있으면 지급하지 않는다.
 	UPROPERTY(BlueprintReadOnly, Category = "Perk")
 	FName AbilityClass;

@@ -103,11 +103,14 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Perk")
 	FOnPerkLoadoutChanged OnLoadoutChanged;
 
-	// SelectedSlot 칸을 기준으로 이 퍽의 상태. 서버의 EquipPerk와 같은 규칙이다(이미 장착, 포인트 한도).
+	// SelectedSlot 칸을 기준으로 이 퍽의 상태. 서버의 EquipPerk와 같은 규칙이다(이미 장착, 보유, 포인트 한도).
 	EPerkEntryState GetEntryState(EPerkSlot SelectedSlot, FName PerkIndex) const;
 
 	// SelectedSlot 칸의 퍽은 빼고 센 비용 합계(그 칸을 바꿀 때 쓸 수 있는 포인트 계산용).
 	int32 GetEquippedCostExcluding(EPerkSlot SelectedSlot) const;
+
+	// 잠기지 않은 퍽이거나 해금 목록에 있으면 보유다. 서버는 원본, 클라이언트는 복제된 사본으로 판단한다.
+	bool IsPerkOwned(FName PerkIndex) const;
 
 	// 디버그 명령용. 출시 빌드에서는 서버가 무시한다.
 	UFUNCTION(Server, Reliable)
@@ -115,6 +118,10 @@ public:
 
 	UFUNCTION(Server, Reliable)
 	void Server_DebugUnequipPerk(EPerkSlot PerkSlot);
+
+	// 해금 수단(구매 등)을 만들기 전까지 퍽 해금은 이 디버그 명령으로만 한다.
+	UFUNCTION(Server, Reliable)
+	void Server_DebugUnlockPerk(FName PerkIndex);
 
 	// 효과 없이 활성화와 쿨다운만 돌린다(연출 확인용).
 	UFUNCTION(Server, Reliable)
@@ -153,6 +160,13 @@ private:
 
 	UFUNCTION()
 	void OnRep_PerkSlots();
+
+	// 해금한 퍽. 본인 화면의 잠금 표시에 쓰므로 본인에게만 복제한다.
+	UPROPERTY(ReplicatedUsing = OnRep_OwnedPerks)
+	TArray<FName> OwnedPerks;
+
+	UFUNCTION()
+	void OnRep_OwnedPerks();
 
 	// 클라이언트에서만 쓴다. 복제하지 않는다.
 	TMap<EPerkSlot, int32> TriggerCounts;

@@ -64,6 +64,14 @@ void AMainLobbyPlayerController::RWW_UnequipPerk(EPerkSlot PerkSlot)
 	}
 }
 
+void AMainLobbyPlayerController::RWW_UnlockPerk(const FString& PerkIndex)
+{
+	if (PerkLoadoutComponent)
+	{
+		PerkLoadoutComponent->Server_DebugUnlockPerk(FName(*PerkIndex));
+	}
+}
+
 void AMainLobbyPlayerController::SetPlayerRecord(const FMainPlayerRecord& Record)
 {
 	PlayerRecord = Record;

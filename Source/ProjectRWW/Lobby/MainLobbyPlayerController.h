@@ -44,6 +44,10 @@ public:
 	UFUNCTION(Exec)
 	void RWW_UnequipPerk(EPerkSlot PerkSlot);
 
+	// 디버그용: "RWW_UnlockPerk PP_TEST2"
+	UFUNCTION(Exec)
+	void RWW_UnlockPerk(const FString& PerkIndex);
+
 	// PlayerRecord가 리플리케이트되어 도착할 때마다 브로드캐스트한다(최초 로드, 닉네임 변경 등).
 	// 로비 위젯은 여기 바인딩해서 값이 바뀔 때마다 자동으로 화면을 갱신하면 된다.
 	UPROPERTY(BlueprintAssignable, Category = "Lobby")

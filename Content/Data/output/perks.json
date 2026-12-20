@@ -172,6 +172,7 @@
     "iconColor": "#F0B955",
     "cooldown": 0.0,
     "equipCost": 1,
+    "locked": true,
     "params": {}
   }
 ]

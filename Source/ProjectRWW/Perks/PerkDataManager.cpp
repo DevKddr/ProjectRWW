@@ -4,6 +4,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "JsonObjectConverter.h"
+#include "Text/DescriptionFormat.h"
 
 // 주의: Dashboard 에셋 수집 경로(Content/Core/*, Content/UI/*) 안에 두어야 한다(ST_Items와 같은 폴더).
 const FName UPerkDataManager::PerkStringTableId = TEXT("/Game/Core/Text/ST_Perks.ST_Perks");
@@ -66,7 +67,12 @@ FText UPerkDataManager::GetPerkDescriptionText(FName Index) const
 	{
 		return FText::GetEmpty();
 	}
-	return FText::FromStringTable(PerkStringTableId, Found->DescriptionKey.ToString(), EStringTableLoadingPolicy::FindOrFullyLoad);
+	const FText Pattern = FText::FromStringTable(PerkStringTableId, Found->DescriptionKey.ToString(), EStringTableLoadingPolicy::FindOrFullyLoad);
+
+	TMap<FName, float> Values = Found->Params;
+	Values.Add(FName(TEXT("Cooldown")), Found->Cooldown);
+	Values.Add(FName(TEXT("ManaCost")), Found->ManaCost);
+	return DescriptionFormat::Format(Pattern, Values, Index.ToString());
 }
 
 void UPerkDataManager::GetPerksOfType(EPerkType Type, TArray<FPerkData>& OutPerks) const

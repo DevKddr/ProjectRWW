@@ -37,13 +37,17 @@ FMainPlayerRecord UMainPlayerDataRepository::LoadPlayerData(const FString& Playe
 		"StorageTier INTEGER NOT NULL DEFAULT 0,"
 		"PerkSlots TEXT NOT NULL DEFAULT '{}')"));
 
+	// 이미 있는 DB에는 CREATE TABLE IF NOT EXISTS가 새 열을 만들지 않으므로 따로 추가한다.
+	// 열이 이미 있으면 실패하고 아무것도 바뀌지 않는다. 접속하면 저장보다 이 함수가 먼저 불리므로 여기에만 둔다.
+	Database.Execute(TEXT("ALTER TABLE PlayerData ADD COLUMN OwnedPerks TEXT NOT NULL DEFAULT '[]'"));
+
 	bool bFound = false;
 	{
 		// Statement를 이 블록 안에서만 살아있게 해서, 아래 Database.Close()를 부르기 전에
 		// 먼저 정리(finalize)되도록 한다 — 안 그러면 살아있는 Statement 때문에 Close()가
 		// 실제로는 못 닫고, 나중에 Database 소멸자가 크래시를 낸다.
 		FSQLitePreparedStatement Statement = Database.PrepareStatement(
-			TEXT("SELECT PlayerName, KillCount, DeathCount, Credit, Items, Storage, StorageTier, PerkSlots FROM PlayerData WHERE PlayerID = ?1"));
+			TEXT("SELECT PlayerName, KillCount, DeathCount, Credit, Items, Storage, StorageTier, PerkSlots, OwnedPerks FROM PlayerData WHERE PlayerID = ?1"));
 		Statement.SetBindingValueByIndex(1, PlayerID);
 
 		bFound = Statement.Execute([&Record](const FSQLitePreparedStatement& InStatement)
@@ -56,6 +60,7 @@ FMainPlayerRecord UMainPlayerDataRepository::LoadPlayerData(const FString& Playe
 			InStatement.GetColumnValueByName(TEXT("Storage"), Record.Storage);
 			InStatement.GetColumnValueByName(TEXT("StorageTier"), Record.StorageTier);
 			InStatement.GetColumnValueByName(TEXT("PerkSlots"), Record.PerkSlots);
+			InStatement.GetColumnValueByName(TEXT("OwnedPerks"), Record.OwnedPerks);
 			return ESQLitePreparedStatementExecuteRowResult::Stop;
 		}) > 0;
 	}
@@ -100,8 +105,8 @@ bool UMainPlayerDataRepository::SavePlayerData(const FMainPlayerRecord& Record)
 	bool bSuccess = false;
 	{
 		FSQLitePreparedStatement Statement = Database.PrepareStatement(
-			TEXT("INSERT INTO PlayerData (PlayerID, PlayerName, KillCount, DeathCount, Credit, Items, Storage, StorageTier, PerkSlots) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ")
-			TEXT("ON CONFLICT(PlayerID) DO UPDATE SET PlayerName=excluded.PlayerName, KillCount=excluded.KillCount, DeathCount=excluded.DeathCount, Credit=excluded.Credit, Items=excluded.Items, Storage=excluded.Storage, StorageTier=excluded.StorageTier, PerkSlots=excluded.PerkSlots"));
+			TEXT("INSERT INTO PlayerData (PlayerID, PlayerName, KillCount, DeathCount, Credit, Items, Storage, StorageTier, PerkSlots, OwnedPerks) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ")
+			TEXT("ON CONFLICT(PlayerID) DO UPDATE SET PlayerName=excluded.PlayerName, KillCount=excluded.KillCount, DeathCount=excluded.DeathCount, Credit=excluded.Credit, Items=excluded.Items, Storage=excluded.Storage, StorageTier=excluded.StorageTier, PerkSlots=excluded.PerkSlots, OwnedPerks=excluded.OwnedPerks"));
 
 		if (Statement.IsValid())
 		{
@@ -114,6 +119,7 @@ bool UMainPlayerDataRepository::SavePlayerData(const FMainPlayerRecord& Record)
 			Statement.SetBindingValueByIndex(7, Record.Storage);
 			Statement.SetBindingValueByIndex(8, Record.StorageTier);
 			Statement.SetBindingValueByIndex(9, Record.PerkSlots);
+			Statement.SetBindingValueByIndex(10, Record.OwnedPerks);
 			bSuccess = Statement.Execute();
 		}
 	}

@@ -90,6 +90,42 @@ namespace
 		});
 	}
 
+	// 해금한 퍽 번호의 JSON 배열. 예: ["PP_TEST2"]
+	FString SerializeOwnedPerks(const TArray<FName>& Perks)
+	{
+		TArray<TSharedPtr<FJsonValue>> Values;
+		for (const FName& Perk : Perks)
+		{
+			Values.Add(MakeShared<FJsonValueString>(Perk.ToString()));
+		}
+
+		FString Result;
+		TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Result);
+		FJsonSerializer::Serialize(Values, Writer);
+		return Result;
+	}
+
+	void DeserializeOwnedPerks(const FString& Json, TArray<FName>& OutPerks)
+	{
+		OutPerks.Reset();
+
+		TArray<TSharedPtr<FJsonValue>> Values;
+		TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+		if (!FJsonSerializer::Deserialize(Reader, Values))
+		{
+			return;
+		}
+
+		for (const TSharedPtr<FJsonValue>& Value : Values)
+		{
+			FString PerkCode;
+			if (Value.IsValid() && Value->TryGetString(PerkCode) && !PerkCode.IsEmpty())
+			{
+				OutPerks.AddUnique(FName(*PerkCode));
+			}
+		}
+	}
+
 	// ASC는 PlayerState에 있다.
 	UAbilitySystemComponent* GetOwnerAbilitySystem(const UActorComponent& Component)
 	{
@@ -124,6 +160,7 @@ UPerkLoadoutComponent::UPerkLoadoutComponent()
 void UPerkLoadoutComponent::LoadFromRecord(const FMainPlayerRecord& Record)
 {
 	DeserializePerkSlots(Record.PerkSlots, PerkSlots);
+	DeserializeOwnedPerks(Record.OwnedPerks, OwnedPerks);
 
 	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 로드: %s - [%s]"), *Record.PlayerID, *DescribePerkSlots(PerkSlots));
 	RefreshActivePerkAbility();
@@ -132,6 +169,7 @@ void UPerkLoadoutComponent::LoadFromRecord(const FMainPlayerRecord& Record)
 void UPerkLoadoutComponent::WriteToRecord(FMainPlayerRecord& Record) const
 {
 	Record.PerkSlots = SerializePerkSlots(PerkSlots);
+	Record.OwnedPerks = SerializeOwnedPerks(OwnedPerks);
 }
 
 bool UPerkLoadoutComponent::EquipPerk(EPerkSlot PerkSlot, FName PerkIndex)
@@ -147,6 +185,13 @@ bool UPerkLoadoutComponent::EquipPerk(EPerkSlot PerkSlot, FName PerkIndex)
 	if (!PerkDataManager || !PerkDataManager->GetPerkData(PerkIndex, PerkData))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 장착 실패 - perks.json에 없는 퍽: %s"), *PerkIndex.ToString());
+		return false;
+	}
+
+	// 화면은 잠긴 퍽에 요청을 보내지 않지만, 화면을 거치지 않은 요청(콘솔, 조작된 클라이언트)은 여기서 막는다.
+	if (!IsPerkOwned(PerkIndex))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 장착 실패 - 보유하지 않은 퍽: %s"), *PerkIndex.ToString());
 		return false;
 	}
 
@@ -277,9 +322,27 @@ void UPerkLoadoutComponent::OnRep_PerkSlots()
 	OnLoadoutChanged.Broadcast();
 }
 
+void UPerkLoadoutComponent::OnRep_OwnedPerks()
+{
+	// 잠금 표시도 장착 목록과 같은 신호로 다시 그린다.
+	OnLoadoutChanged.Broadcast();
+}
+
 int32 UPerkLoadoutComponent::GetEquippedCostExcluding(EPerkSlot SelectedSlot) const
 {
 	return SumEquipCost(SelectedSlot);
+}
+
+bool UPerkLoadoutComponent::IsPerkOwned(FName PerkIndex) const
+{
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UPerkDataManager* PerkDataManager = GameInstance ? GameInstance->GetSubsystem<UPerkDataManager>() : nullptr;
+	FPerkData Data;
+	if (!PerkDataManager || !PerkDataManager->GetPerkData(PerkIndex, Data))
+	{
+		return false;
+	}
+	return !Data.Locked || OwnedPerks.Contains(PerkIndex);
 }
 
 EPerkEntryState UPerkLoadoutComponent::GetEntryState(EPerkSlot SelectedSlot, FName PerkIndex) const
@@ -294,6 +357,11 @@ EPerkEntryState UPerkLoadoutComponent::GetEntryState(EPerkSlot SelectedSlot, FNa
 	if (FindEquippedSlot(PerkIndex, OtherSlot))
 	{
 		return EPerkEntryState::EquippedElsewhere;
+	}
+
+	if (!IsPerkOwned(PerkIndex))
+	{
+		return EPerkEntryState::Locked;
 	}
 
 	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
@@ -537,6 +605,25 @@ void UPerkLoadoutComponent::Server_DebugUnequipPerk_Implementation(EPerkSlot Per
 #endif
 }
 
+void UPerkLoadoutComponent::Server_DebugUnlockPerk_Implementation(FName PerkIndex)
+{
+#if !UE_BUILD_SHIPPING
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UPerkDataManager* PerkDataManager = GameInstance ? GameInstance->GetSubsystem<UPerkDataManager>() : nullptr;
+	FPerkData Data;
+	// 없는 퍽, 처음부터 열린 퍽, 이미 해금한 퍽은 목록에 넣지 않는다(DB에 쓸데없는 값이 쌓이지 않게).
+	if (!PerkDataManager || !PerkDataManager->GetPerkData(PerkIndex, Data) || !Data.Locked || OwnedPerks.Contains(PerkIndex))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ProjectRWW][Perk] 해금할 수 없는 퍽(없음/이미 보유): %s"), *PerkIndex.ToString());
+		return;
+	}
+
+	OwnedPerks.Add(PerkIndex);
+	UE_LOG(LogTemp, Log, TEXT("[ProjectRWW][Perk] 해금: %s - %s"), *GetNameSafe(GetOwner()), *PerkIndex.ToString());
+	OnPerkSlotsChanged.Broadcast(); // 컨트롤러가 받아서 DB에 저장한다
+#endif
+}
+
 void UPerkLoadoutComponent::Server_DebugTriggerPerk_Implementation(EPerkSlot PerkSlot)
 {
 #if !UE_BUILD_SHIPPING
@@ -559,4 +646,5 @@ void UPerkLoadoutComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME_CONDITION(UPerkLoadoutComponent, PerkSlots, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UPerkLoadoutComponent, OwnedPerks, COND_OwnerOnly);
 }

@@ -5,6 +5,7 @@
 #include "JsonObjectConverter.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Text/DescriptionFormat.h"
 
 void USkillDataManager::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -99,23 +100,5 @@ FText USkillDataManager::GetSkillDescriptionText(FName SkillName) const
 	Values.Add(FName(TEXT("CastTime")), Skill->CastTime);
 	Values.Add(FName(TEXT("HoldTime")), Skill->HoldTime);
 	Values.Add(FName(TEXT("TickInterval")), Skill->TickInterval);
-
-	// 문장에 적힌 이름을 기준으로 값을 찾는다. FText의 이름은 대소문자를 구분하는데, 패키지 빌드의 FName은
-	// 대소문자를 보존하지 않을 수 있어 Params의 키를 그대로 문장에 넘기지 않는다.
-	TArray<FString> ParameterNames;
-	FText::GetFormatPatternParameters(Pattern, ParameterNames);
-
-	FFormatNamedArguments Arguments;
-	for (const FString& Name : ParameterNames)
-	{
-		if (const float* Value = Values.Find(FName(*Name)))
-		{
-			Arguments.Add(Name, FText::AsNumber(*Value));
-		}
-		else
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[SkillDataManager] %s 설명의 {%s}에 넣을 값이 없음"), *SkillName.ToString(), *Name);
-		}
-	}
-	return FText::Format(Pattern, Arguments);
+	return DescriptionFormat::Format(Pattern, Values, SkillName.ToString());
 }
