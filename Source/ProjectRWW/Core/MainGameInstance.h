@@ -19,12 +19,22 @@ public:
 	// 서버 RPC로도 보내지 않는다. 서버는 감도가 적용된 "최종 컨트롤 회전"만 받는다.
 	// 값은 반드시 Set 함수로 바꾼다(범위 보장). 변수는 BP에서 읽기 전용이다.
 
-	// 허용 범위. 설정 위젯의 슬라이더 Min/Max도 이 값을 읽어서 맞춘다.
+	// 화면에 보이는 마우스 감도 = LookSensitivity x 이 값. 화면의 2.5가 기존 속도(배율 1.0)다.
+	static constexpr float SensitivityDisplayScale = 2.5f;
+
+	// 시점 감도 배율의 허용 범위(화면 표시 0.1 ~ 10).
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Settings")
-	float MinSensitivity = 0.1f;
+	float MinSensitivity = 0.04f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Settings")
-	float MaxSensitivity = 3.0f;
+	float MaxSensitivity = 4.0f;
+
+	// 조준 감도 배율의 허용 범위.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Settings")
+	float MinADSSensitivity = 0.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Settings")
+	float MaxADSSensitivity = 2.0f;
 
 	// 평소 시점 감도 배율. 1.0이 기존 속도와 동일하다.
 	UPROPERTY(BlueprintReadOnly, Category = "Settings")
@@ -47,6 +57,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Settings")
 	void SetADSSensitivityMultiplier(float NewValue);
 
+	// 현재 언어("ko" / "en").
+	UFUNCTION(BlueprintPure, Category = "Settings")
+	FString GetLanguage() const;
+
+	// 언어를 바꿔 바로 적용한다. 저장은 하지 않는다.
+	UFUNCTION(BlueprintCallable, Category = "Settings")
+	void SetLanguage(const FString& NewLanguage);
+
 	// 슬롯 파일에서 설정을 읽는다. 파일이 없거나 깨졌으면 기본값(1.0)을 유지한다.
 	// 전용 서버에서는 아무것도 하지 않는다. Init()에서 자동 호출되므로 보통 직접 부를 일은 없다.
 	UFUNCTION(BlueprintCallable, Category = "Settings")
@@ -63,6 +81,7 @@ public:
 
 protected:
 	virtual void Init() override;
+	virtual void Shutdown() override;
 
 	// 클라이언트가 서버 접속을 시도했다가 실패했을 때(서버가 없음, 타임아웃 등) 호출된다.
 	// 타이틀->로비, 로비->세션 서버 등 어떤 이동이든 이 GameInstance 하나가 전부 잡는다 —
@@ -73,6 +92,11 @@ protected:
 	void HandleConnectionTravelFailure(UWorld* World, ETravelFailure::Type FailureType, const FString& ErrorString);
 
 private:
+	void ApplyLanguage() const;
+
+	// 플레이어가 고른 언어. 비어 있으면 고른 적 없음.
+	FString Language;
+
 	// 설정 SaveGame 슬롯 이름. Saved/SaveGames/Settings.sav로 저장된다.
 	static const FString SettingsSlotName;
 };

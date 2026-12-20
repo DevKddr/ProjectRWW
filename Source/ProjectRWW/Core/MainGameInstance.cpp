@@ -4,6 +4,10 @@
 #include "MainSettingsSaveGame.h"
 #include "Engine/Engine.h"
 #include "Kismet/GameplayStatics.h"
+#include "Internationalization/Internationalization.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/TextLocalizationManager.h"
+#include "Weapons/WeaponDataManager.h"
 
 const FString UMainGameInstance::SettingsSlotName = TEXT("Settings");
 
@@ -36,7 +40,67 @@ void UMainGameInstance::SetADSSensitivityMultiplier(float NewValue)
 	{
 		return;
 	}
-	ADSSensitivityMultiplier = FMath::Clamp(NewValue, MinSensitivity, MaxSensitivity);
+	ADSSensitivityMultiplier = FMath::Clamp(NewValue, MinADSSensitivity, MaxADSSensitivity);
+}
+
+FString UMainGameInstance::GetLanguage() const
+{
+	if (!Language.IsEmpty())
+	{
+		return Language;
+	}
+	FString Current = FInternationalization::Get().GetCurrentLanguage()->GetName();
+#if WITH_EDITOR
+	// 에디터의 현재 컬처는 에디터 UI 언어다. 게임 화면에는 "게임 미리보기 언어" 설정이 쓰인다.
+	if (GIsEditor)
+	{
+		const FTextLocalizationManager& Localization = FTextLocalizationManager::Get();
+		Current = Localization.IsGameLocalizationPreviewEnabled() ? Localization.GetConfiguredGameLocalizationPreviewLanguage() : FString();
+	}
+#endif
+	return Current.StartsWith(TEXT("en")) ? TEXT("en") : TEXT("ko");
+}
+
+void UMainGameInstance::SetLanguage(const FString& NewLanguage)
+{
+	if (NewLanguage != TEXT("ko") && NewLanguage != TEXT("en"))
+	{
+		return;
+	}
+	Language = NewLanguage;
+	ApplyLanguage();
+}
+
+void UMainGameInstance::ApplyLanguage() const
+{
+#if WITH_EDITOR
+	// 에디터(PIE)에서 컬처를 바꾸면 에디터 UI 언어까지 바뀌므로, 게임 텍스트 미리보기만 켠다.
+	if (GIsEditor)
+	{
+		FTextLocalizationManager::Get().EnableGameLocalizationPreview(Language);
+	}
+	else
+#endif
+	{
+		FInternationalization::Get().SetCurrentCulture(Language);
+	}
+
+	if (UWeaponDataManager* WeaponData = GetSubsystem<UWeaponDataManager>())
+	{
+		WeaponData->SetLanguage(Language);
+	}
+}
+
+void UMainGameInstance::Shutdown()
+{
+#if WITH_EDITOR
+	// PIE가 끝난 뒤 에디터 뷰포트에 미리보기 언어가 남지 않게 한다.
+	if (GIsEditor && !Language.IsEmpty())
+	{
+		FTextLocalizationManager::Get().DisableGameLocalizationPreview();
+	}
+#endif
+	Super::Shutdown();
 }
 
 void UMainGameInstance::LoadSettings()
@@ -65,6 +129,10 @@ void UMainGameInstance::LoadSettings()
 
 	SetLookSensitivity(Saved->LookSensitivity);
 	SetADSSensitivityMultiplier(Saved->ADSSensitivityMultiplier);
+	if (!Saved->Language.IsEmpty())
+	{
+		SetLanguage(Saved->Language);
+	}
 }
 
 bool UMainGameInstance::SaveSettings()
@@ -83,6 +151,7 @@ bool UMainGameInstance::SaveSettings()
 
 	SaveObject->LookSensitivity = LookSensitivity;
 	SaveObject->ADSSensitivityMultiplier = ADSSensitivityMultiplier;
+	SaveObject->Language = Language;
 
 	return UGameplayStatics::SaveGameToSlot(SaveObject, SettingsSlotName, 0);
 }
