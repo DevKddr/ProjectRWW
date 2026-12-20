@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 #pragma once
 
@@ -7,6 +7,7 @@
 #include "LootRegion.generated.h"
 
 class UBoxComponent;
+class UTextRenderComponent;
 
 // 레벨에 박스로 배치하는 "루트 지역". 안에 있는 ALootSpawnPoint가 어떤 루트 테이블을 쓸지를 결정한다.
 // 테이블 이름은 여기에 없다 - RegionId만 정하고, RegionId -> 테이블 매핑은 loot_tables.json에 있다.
@@ -20,6 +21,9 @@ class PROJECTRWW_API ALootRegion : public AActor
 
 public:
 	ALootRegion();
+
+	// 에디터에서 지역이 잘 보이도록 RegionId별 색과 이름표를 갱신한다.
+	virtual void OnConstruction(const FTransform& Transform) override;
 
 	// 비워 두면 Default 지역으로 취급한다(loot_tables.json의 Default).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Loot")
@@ -41,4 +45,10 @@ public:
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Loot")
 	TObjectPtr<UBoxComponent> Volume;
+
+#if WITH_EDITORONLY_DATA
+	// 박스 윗면에 RegionId를 보여주는 에디터 전용 이름표.
+	UPROPERTY()
+	TObjectPtr<UTextRenderComponent> Label;
+#endif
 };

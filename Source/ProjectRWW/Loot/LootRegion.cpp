@@ -1,8 +1,9 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "LootRegion.h"
 #include "LootTableManager.h"
 #include "Components/BoxComponent.h"
+#include "Components/TextRenderComponent.h"
 
 ALootRegion::ALootRegion()
 {
@@ -26,6 +27,46 @@ ALootRegion::ALootRegion()
 	// 에디터에서 지역 크기가 보이도록 선을 그리되 게임 화면에는 안 나오게 한다.
 	Volume->SetHiddenInGame(true);
 	Volume->ShapeColor = FColor(255, 170, 0);
+	Volume->SetLineThickness(12.f);
+
+#if WITH_EDITORONLY_DATA
+	Label = CreateEditorOnlyDefaultSubobject<UTextRenderComponent>(TEXT("Label"));
+	if (Label)
+	{
+		Label->SetupAttachment(Volume);
+		Label->SetUsingAbsoluteScale(true);      // 박스 스케일에 글자가 찌그러지지 않게
+		Label->SetUsingAbsoluteRotation(true);
+		Label->SetWorldRotation(FRotator(90.f, 180.f, 0.f));   // 위에서 내려다볼 때 읽히도록 눕힌다
+		Label->SetHorizontalAlignment(EHTA_Center);
+		Label->SetVerticalAlignment(EVRTA_TextCenter);
+		Label->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Label->SetHiddenInGame(true);
+	}
+#endif
+}
+
+void ALootRegion::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+
+#if WITH_EDITORONLY_DATA
+	// 같은 RegionId는 항상 같은 색, 다른 지역은 색상(Hue)이 달라진다.
+	const FName Id = GetEffectiveRegionId();
+	const uint8 Hue = static_cast<uint8>(FCrc::StrCrc32(*Id.ToString().ToLower()) % 256);
+	const FColor Color = FLinearColor::MakeFromHSV8(Hue, 230, 255).ToFColor(true);
+	Volume->ShapeColor = Color;
+	Volume->MarkRenderStateDirty();
+
+	if (Label)
+	{
+		const FVector Extent = Volume->GetUnscaledBoxExtent();
+		const FVector Scaled = Volume->GetScaledBoxExtent();
+		Label->SetRelativeLocation(FVector(0.0, 0.0, Extent.Z + 5.0));
+		Label->SetWorldSize(FMath::Clamp(static_cast<float>(FMath::Min(Scaled.X, Scaled.Y)) * 0.25f, 60.f, 800.f));
+		Label->SetTextRenderColor(Color);
+		Label->SetText(FText::FromString(FString::Printf(TEXT("%s (P%d)"), *Id.ToString(), Priority)));
+	}
+#endif
 }
 
 FName ALootRegion::GetEffectiveRegionId() const
