@@ -52,6 +52,7 @@ namespace
 	constexpr float RingRadius = 134.f;
 	constexpr float RingWidth = 3.f;
 	constexpr float RingFillSeconds = 0.7f;
+	constexpr float FadeInSeconds = 0.8f;   // 사망 화면 전체가 나타나는 시간
 	constexpr float ToastSeconds = 1.6f;
 
 	FSlateBrush MakeBrush(const FLinearColor& Fill, const FLinearColor& Outline, float OutlineWidth)
@@ -478,6 +479,7 @@ void UDeathScreenWidget::Show(const FDeathScreenData& InData, float InRespawnDel
 
 	RefreshData();
 	SetSceneGrayscale(true);
+	SetRenderOpacity(bReduceMotion ? 1.f : 0.f);   // 첫 프레임에 화면이 번쩍이지 않게 투명에서 시작
 	SetState(RespawnDelaySec <= 0.f ? EDeathScreenState::Ready : EDeathScreenState::Waiting);
 
 	if (!IsInViewport())
@@ -615,6 +617,7 @@ void UDeathScreenWidget::SetSceneGrayscale(bool bEnable)
 	{
 		GrayscaleVolume->bUnbound = true;
 		GrayscaleVolume->Priority = 100.f;
+		GrayscaleVolume->BlendWeight = bReduceMotion ? 1.f : 0.f;
 		GrayscaleVolume->Settings.bOverride_ColorSaturation = true;
 		GrayscaleVolume->Settings.ColorSaturation = FVector4(1.f, 1.f, 1.f, 0.f);
 	}
@@ -630,6 +633,11 @@ void UDeathScreenWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 	AnimTime += InDeltaTime;
+
+	// 화면 전체(배경 · UI)와 뒤의 흑백 처리가 함께 페이드 인
+	const float Fade = bReduceMotion ? 1.f : FMath::SmoothStep(0.f, 1.f, AnimTime / FadeInSeconds);
+	SetRenderOpacity(Fade);
+	if (IsValid(GrayscaleVolume)) { GrayscaleVolume->BlendWeight = Fade; }
 
 	// 획득 크레딧: 띠가 나타난 뒤 0에서 실제 값까지 올라간다(0.4초 뒤 시작, 1초, ease-out).
 	if (Text_CreditGain && !bReduceMotion)
