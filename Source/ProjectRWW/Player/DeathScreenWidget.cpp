@@ -1,4 +1,4 @@
-﻿// IRONSIGHT 사망 화면 (작업서 DeathScreen_작업서.md 기준)
+// IRONSIGHT 사망 화면 (미니멀 시안 DeathScreen_Minimal.html 기준, 1280×720)
 
 #include "DeathScreenWidget.h"
 
@@ -22,6 +22,8 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Font.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/World.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 #include "Rendering/DrawElements.h"
@@ -29,25 +31,27 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogDeathScreen, Log, All);
 
-// ── 색 토큰 (작업서 2장) ──
+// ── 색 토큰 (시안의 CSS 변수) ──
 namespace DeathScreenColor
 {
-	static const FLinearColor DeathRed  = FLinearColor::FromSRGBColor(FColor(0xD9, 0x50, 0x3C));
+	static const FLinearColor Red       = FLinearColor::FromSRGBColor(FColor(0xE0, 0x60, 0x4A));
 	static const FLinearColor Accent    = FLinearColor::FromSRGBColor(FColor(0xE8, 0xB2, 0x3A));
-	static const FLinearColor AccentText= FLinearColor::FromSRGBColor(FColor(0x1A, 0x14, 0x06));
+	static const FLinearColor Blue      = FLinearColor::FromSRGBColor(FColor(0x8F, 0xB8, 0xDE));
 	static const FLinearColor Text      = FLinearColor::FromSRGBColor(FColor(0xED, 0xE8, 0xE1));
 	static const FLinearColor TextSub   = FLinearColor::FromSRGBColor(FColor(0xC2, 0xBD, 0xB5));
 	static const FLinearColor TextMuted = FLinearColor::FromSRGBColor(FColor(0x9A, 0x96, 0x8F));
 	static const FLinearColor TextDim   = FLinearColor::FromSRGBColor(FColor(0x77, 0x73, 0x6D));
 	inline FLinearColor White(float A) { return FLinearColor(1.f, 1.f, 1.f, A); }
-	inline FLinearColor Black(float R, float A) { return FLinearColor(R, R, R, A); }
+	inline FLinearColor Dark(uint8 V, float A) { FLinearColor C = FLinearColor::FromSRGBColor(FColor(V, V, V)); C.A = A; return C; }
 }
 
 namespace
 {
 	constexpr float StageW = 1280.f;
 	constexpr float StageH = 720.f;
-	constexpr float PulsePeriod = 2.4f;   // 비네트
+	constexpr float RingRadius = 134.f;
+	constexpr float RingWidth = 3.f;
+	constexpr float RingFillSeconds = 0.7f;
 	constexpr float ToastSeconds = 1.6f;
 
 	FSlateBrush MakeBrush(const FLinearColor& Fill, const FLinearColor& Outline, float OutlineWidth)
@@ -69,21 +73,6 @@ namespace
 		return B;
 	}
 
-	void SetButtonLook(UButton* Button, const FLinearColor& Fill, const FLinearColor& Outline, float OutlineWidth,
-		const FLinearColor& DisabledFill, const FLinearColor& DisabledOutline)
-	{
-		const FLinearColor Hover = FMath::Lerp(Fill, FLinearColor::White, 0.10f);
-		const FLinearColor Press = FMath::Lerp(Fill, FLinearColor::Black, 0.15f);
-		FButtonStyle Style;
-		Style.SetNormal(MakeBrush(Fill, Outline, OutlineWidth));
-		Style.SetHovered(MakeBrush(Hover, Outline, OutlineWidth));
-		Style.SetPressed(MakeBrush(Press, Outline, OutlineWidth));
-		Style.SetDisabled(MakeBrush(DisabledFill, DisabledOutline, OutlineWidth));
-		Style.SetNormalPadding(FMargin(0));
-		Style.SetPressedPadding(FMargin(0));
-		Button->SetStyle(Style);
-	}
-
 	FString FormatNumber(double V)
 	{
 		return FMath::IsNearlyEqual(V, FMath::RoundToDouble(V)) ? FString::Printf(TEXT("%lld"), (int64)FMath::RoundToDouble(V))
@@ -92,10 +81,10 @@ namespace
 
 	FString MinSec(int32 Sec) { return FString::Printf(TEXT("%d:%02d"), Sec / 60, Sec % 60); }
 
-	// 가장자리에서 안쪽으로 옅어지는 4방향 그라데이션 (비네트 / 가장자리 어둡게)
+	// 가장자리에서 안쪽으로 옅어지는 붉은 그림자 (CSS inset box-shadow 근사).
+	// 네 변의 띠를 모서리에서 겹쳐 그려 대각선 경계가 생기지 않게 한다.
 	void PaintEdges(FSlateWindowElementList& Out, int32 Layer, const FGeometry& G, const FLinearColor& Color, float Thickness)
 	{
-		// 그라데이션 API 대신 얇은 띠를 알파를 줄여가며 겹치지 않게 이어 붙여 부드럽게 보이게 한다.
 		const FVector2f Size = G.GetLocalSize();
 		const FSlateBrush* White = FCoreStyle::Get().GetBrush("GenericWhiteBox");
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Thickness / 2.f), 32, 160);   // 띠 하나가 2px 안팎이 되게
@@ -104,17 +93,17 @@ namespace
 		for (int32 i = 0; i < Steps; ++i)
 		{
 			const float T = 1.f - (i + 0.5f) / Steps;         // 가장자리 1 → 안쪽 0
-			const FLinearColor C(Color.R, Color.G, Color.B, Color.A * T);
+			const FLinearColor C(Color.R, Color.G, Color.B, Color.A * T * T);
 			const float D = i * Band;
 
 			auto Box = [&](const FVector2f& Offset, const FVector2f& BoxSize)
 			{
 				FSlateDrawElement::MakeBox(Out, Layer, G.ToPaintGeometry(BoxSize, FSlateLayoutTransform(Offset)), White, ESlateDrawEffect::None, C);
 			};
-			Box(FVector2f(0, D),                         FVector2f(Size.X, Band));                    // 위
-			Box(FVector2f(0, Size.Y - D - Band),         FVector2f(Size.X, Band));                    // 아래
-			Box(FVector2f(D, D + Band),                  FVector2f(Band, Size.Y - 2.f * (D + Band))); // 왼쪽 (위·아래 띠와 겹치지 않게)
-			Box(FVector2f(Size.X - D - Band, D + Band),  FVector2f(Band, Size.Y - 2.f * (D + Band))); // 오른쪽
+			Box(FVector2f(0, D),                 FVector2f(Size.X, Band));   // 위
+			Box(FVector2f(0, Size.Y - D - Band), FVector2f(Size.X, Band));   // 아래
+			Box(FVector2f(D, 0),                 FVector2f(Band, Size.Y));   // 왼쪽
+			Box(FVector2f(Size.X - D - Band, 0), FVector2f(Band, Size.Y));   // 오른쪽
 		}
 	}
 }
@@ -186,27 +175,26 @@ void UDeathScreenWidget::NativeOnInitialized()
 	SetState(EDeathScreenState::Waiting);
 }
 
-FSlateFontInfo UDeathScreenWidget::MakeFont(int32 Size, bool bNumber, bool bBold, float TrackingPx) const
+// 인자는 모두 시안의 CSS px 값이다. UMG 글자 크기는 96DPI 포인트라 0.75를 곱한다.
+FSlateFontInfo UDeathScreenWidget::MakeFont(float Px, bool bNumber, bool bBold, float TrackingPx) const
 {
+	const float Size = Px * 0.75f;
 	UFont* Custom = bNumber ? NumberFont.Get() : KoreanFont.Get();
-	if (!Custom && bNumber)
-	{
-		Size = FMath::Max(1, FMath::RoundToInt(Size * 0.88f));   // 기본 폰트는 Barlow Condensed보다 크고 넓어서 보정
-	}
+	// 숫자 글꼴(Barlow Condensed)이 없으면 엔진의 좁은 글꼴로 대신한다.
 	FSlateFontInfo Info = Custom ? FSlateFontInfo(Custom, Size)
-	                             : FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+	                             : FCoreStyle::GetDefaultFontStyle(bNumber ? "BoldCondensed" : bBold ? "Bold" : "Regular", Size);
 	if (TrackingPx != 0.f)
 	{
-		Info.LetterSpacing = FMath::RoundToInt(TrackingPx / Size * 1000.f);
+		Info.LetterSpacing = FMath::RoundToInt(TrackingPx / Px * 1000.f);
 	}
 	return Info;
 }
 
-UTextBlock* UDeathScreenWidget::MakeText(const FString& Text, int32 Size, const FLinearColor& Color, bool bNumber, bool bBold, float TrackingPx)
+UTextBlock* UDeathScreenWidget::MakeText(const FString& Text, float Px, const FLinearColor& Color, bool bNumber, bool bBold, float TrackingPx)
 {
 	UTextBlock* T = WidgetTree->ConstructWidget<UTextBlock>();
 	T->SetText(FText::FromString(Text));
-	T->SetFont(MakeFont(Size, bNumber, bBold, TrackingPx));
+	T->SetFont(MakeFont(Px, bNumber, bBold, TrackingPx));
 	T->SetColorAndOpacity(FSlateColor(Color));
 	return T;
 }
@@ -221,53 +209,92 @@ UBorder* UDeathScreenWidget::MakeBox(const FLinearColor& Fill, const FLinearColo
 	return B;
 }
 
-UButton* UDeathScreenWidget::MakeButton(const FLinearColor& Fill, const FLinearColor& Outline, float OutlineWidth)
+USizeBox* UDeathScreenWidget::MakeSized(UWidget* Content, float Width, float Height)
+{
+	USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>();
+	if (Width > 0.f) { Box->SetWidthOverride(Width); }
+	if (Height > 0.f) { Box->SetHeightOverride(Height); }
+	if (Content) { Box->SetContent(Content); }
+	return Box;
+}
+
+// 배경 없는 버튼. 상태별 모양은 글자·테두리·막대 색으로만 표현한다.
+UButton* UDeathScreenWidget::MakeFlatButton(UWidget* Content)
 {
 	UButton* Btn = WidgetTree->ConstructWidget<UButton>();
-	SetButtonLook(Btn, Fill, Outline, OutlineWidth, Fill, Outline);
+	FSlateBrush None;
+	None.DrawAs = ESlateBrushDrawType::NoDrawType;
+	FButtonStyle Style;
+	Style.SetNormal(None);
+	Style.SetHovered(None);
+	Style.SetPressed(None);
+	Style.SetDisabled(None);
+	Style.SetNormalPadding(FMargin(0));
+	Style.SetPressedPadding(FMargin(0));
+	Btn->SetStyle(Style);
+	Btn->SetContent(Content);
+	if (UButtonSlot* S = Cast<UButtonSlot>(Content->Slot))
+	{
+		S->SetPadding(FMargin(0));
+		S->SetHorizontalAlignment(HAlign_Fill);
+		S->SetVerticalAlignment(VAlign_Fill);
+	}
 	return Btn;
 }
 
-UWidget* UDeathScreenWidget::MakeStatCell(int32 Index, UTextBlock*& OutLabel, UTextBlock*& OutValue, UTextBlock*& OutSub)
+// CSS .btn : [키 표시] 12px [글자], 아래 3px 막대 (hover 때 왼쪽에서 채워진다)
+UButton* UDeathScreenWidget::MakeActionButton(const FString& Key, float KeyMinWidth, const FString& Label,
+	TObjectPtr<UBorder>& OutKeycap, TObjectPtr<UTextBlock>& OutKey, TObjectPtr<UTextBlock>& OutLabel, TObjectPtr<UWidget>& OutBar)
 {
 	using namespace DeathScreenColor;
 
-	// CSS .stat : flex 1, align-items center, gap 12, padding 0 16, border-left 1px
-	UHorizontalBox* Cell = WidgetTree->ConstructWidget<UHorizontalBox>();
+	OutKey = MakeText(Key, 13, TextSub, true);
+	OutKeycap = MakeBox(FLinearColor::Transparent, White(0.45f), 1.f);
+	OutKeycap->SetPadding(FMargin(5, 0));
+	OutKeycap->SetHorizontalAlignment(HAlign_Center);
+	OutKeycap->SetVerticalAlignment(VAlign_Center);
+	OutKeycap->SetContent(OutKey);
+	USizeBox* KeySize = MakeSized(OutKeycap, 0.f, 24.f);
+	KeySize->SetMinDesiredWidth(KeyMinWidth);
 
-	USizeBox* Divider = WidgetTree->ConstructWidget<USizeBox>();
-	Divider->SetWidthOverride(1.f);
-	Divider->SetContent(MakeBox(White(0.10f)));
-	Cell->AddChildToHorizontalBox(Divider)->SetVerticalAlignment(VAlign_Fill);
+	OutLabel = MakeText(Label, 18, Text);
 
-	// 선 아이콘 24 (MUTED, 선 1.6)
-	UDeathShapeWidget* Icon = WidgetTree->ConstructWidget<UDeathShapeWidget>();
-	Icon->SetIcon(Index, TextMuted, 1.6f, 24.f);
-	UHorizontalBoxSlot* IconSlot = Cell->AddChildToHorizontalBox(Icon);
-	IconSlot->SetVerticalAlignment(VAlign_Center);
-	IconSlot->SetPadding(FMargin(16, 0, 12, 0));
+	UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
+	Row->AddChildToHorizontalBox(KeySize)->SetVerticalAlignment(VAlign_Center);
+	UHorizontalBoxSlot* LabelSlot = Row->AddChildToHorizontalBox(OutLabel);
+	LabelSlot->SetPadding(FMargin(12, 0, 0, 0));
+	LabelSlot->SetVerticalAlignment(VAlign_Center);
+
+	OutBar = MakeSized(MakeBox(Accent), 0.f, 3.f);
+	OutBar->SetRenderTransformPivot(FVector2D(0.f, 0.5f));
+	OutBar->SetRenderScale(FVector2D(0.f, 1.f));
 
 	UVerticalBox* Col = WidgetTree->ConstructWidget<UVerticalBox>();
-	OutLabel = MakeText(TEXT(""), 12, TextMuted);
-	OutValue = MakeText(TEXT(""), 32, Text, true);
-	OutSub   = MakeText(TEXT(""), 11, TextDim);
-	Col->AddChildToVerticalBox(OutLabel);
+	Col->AddChildToVerticalBox(Row)->SetPadding(FMargin(2, 12, 2, 11));
+	Col->AddChildToVerticalBox(OutBar);
+	return MakeFlatButton(Col);
+}
 
-	// 값: CSS line-height 1.05 → 34px 칸에 고정
-	USizeBox* ValueBox = WidgetTree->ConstructWidget<USizeBox>();
-	ValueBox->SetHeightOverride(40.f);
+// CSS .stat : 폭 160, 좌우 22, 왼쪽 구분선, 라벨 11 / 값 40 / 흰 밑줄
+UWidget* UDeathScreenWidget::MakeStatCell(bool bDivider, const FString& Label, const FLinearColor& ValueColor, TObjectPtr<UTextBlock>& OutValue)
+{
+	using namespace DeathScreenColor;
+
+	UVerticalBox* Col = WidgetTree->ConstructWidget<UVerticalBox>();
+	Col->AddChildToVerticalBox(MakeText(Label, 11, TextMuted));
+	OutValue = MakeText(TEXT(""), 40, ValueColor, true);
 	UBorder* ValueHolder = MakeBox(FLinearColor::Transparent);
 	ValueHolder->SetVerticalAlignment(VAlign_Center);
 	ValueHolder->SetContent(OutValue);
-	ValueBox->SetContent(ValueHolder);
-	Col->AddChildToVerticalBox(ValueBox);
-	Col->AddChildToVerticalBox(OutSub);
+	Col->AddChildToVerticalBox(MakeSized(ValueHolder, 0.f, 40.f))->SetPadding(FMargin(0, 4, 0, 0));
+	Col->AddChildToVerticalBox(MakeSized(MakeBox(White(0.5f)), 0.f, 1.f))->SetPadding(FMargin(0, 9, 0, 0));
 
+	UHorizontalBox* Cell = WidgetTree->ConstructWidget<UHorizontalBox>();
+	Cell->AddChildToHorizontalBox(MakeSized(MakeBox(bDivider ? White(0.16f) : FLinearColor::Transparent), 1.f, 0.f))->SetVerticalAlignment(VAlign_Fill);
 	UHorizontalBoxSlot* ColSlot = Cell->AddChildToHorizontalBox(Col);
-	ColSlot->SetVerticalAlignment(VAlign_Center);
-	ColSlot->SetPadding(FMargin(0, 0, 8, 0));
 	ColSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-	return Cell;
+	ColSlot->SetPadding(FMargin(21, 0, 22, 0));
+	return MakeSized(Cell, 160.f, 0.f);
 }
 
 void UDeathScreenWidget::BuildWidgetTree()
@@ -283,348 +310,151 @@ void UDeathScreenWidget::BuildWidgetTree()
 		return;   // BP가 자기 레이아웃을 가지고 있으면 그대로 둔다
 	}
 
-	// 1280×720 기준 좌표계: ScaleBox가 해상도에 맞춰 비율을 유지한다.
-	UScaleBox* Scale = WidgetTree->ConstructWidget<UScaleBox>();
-	Scale->SetStretch(EStretch::ScaleToFit);
-
-	// 루트: [배경 어둡게 + 비네트 (화면 전체)] 아래, [1280×720 UI] 위
+	// 루트: [배경 어둡게 (화면 전체)] 아래, [1280×720 UI (비율 유지)] 위
 	UOverlay* Root = WidgetTree->ConstructWidget<UOverlay>();
 	WidgetTree->RootWidget = Root;
-	Backdrop = WidgetTree->ConstructWidget<UDeathBackdropWidget>();
+	UDeathBackdropWidget* Backdrop = WidgetTree->ConstructWidget<UDeathBackdropWidget>();
 	Backdrop->SetVisibility(ESlateVisibility::HitTestInvisible);
 	UOverlaySlot* BackdropSlot = Root->AddChildToOverlay(Backdrop);
 	BackdropSlot->SetHorizontalAlignment(HAlign_Fill);
 	BackdropSlot->SetVerticalAlignment(VAlign_Fill);
+	UScaleBox* Scale = WidgetTree->ConstructWidget<UScaleBox>();
+	Scale->SetStretch(EStretch::ScaleToFit);
 	UOverlaySlot* ScaleSlot = Root->AddChildToOverlay(Scale);
 	ScaleSlot->SetHorizontalAlignment(HAlign_Fill);
 	ScaleSlot->SetVerticalAlignment(VAlign_Fill);
 
-	USizeBox* StageSize = WidgetTree->ConstructWidget<USizeBox>();
-	StageSize->SetWidthOverride(StageW);
-	StageSize->SetHeightOverride(StageH);
-	Scale->AddChild(StageSize);
-
 	Stage = WidgetTree->ConstructWidget<UCanvasPanel>();
-	StageSize->AddChild(Stage);
+	Scale->AddChild(MakeSized(Stage, StageW, StageH));
 
-	// 4. 상단 선
+	auto AddCentered = [](UVerticalBox* Box, UWidget* W, float TopPad) -> UVerticalBoxSlot*
 	{
-		UBorder* Line = MakeBox(DeathRed);
-		UCanvasPanelSlot* S = Stage->AddChildToCanvas(Line);
-		S->SetPosition(FVector2D(0, 0));
-		S->SetSize(FVector2D(StageW, 3));
-	}
-
-	// 4.2 중앙 스택
+		UVerticalBoxSlot* S = Box->AddChildToVerticalBox(W);
+		S->SetHorizontalAlignment(HAlign_Center);
+		S->SetPadding(FMargin(0, TopPad, 0, 0));
+		return S;
+	};
+	// 화면 가로 가운데에 내용 크기로 배치. AnchorY 0 = 위에서 Y, 1 = 아래에서 -Y
+	auto Place = [this](UWidget* W, float AnchorY, float Y)
 	{
-		CenterStack = WidgetTree->ConstructWidget<UVerticalBox>();
-		auto AddCentered = [this](UWidget* W, float TopPad) -> UVerticalBoxSlot*
-		{
-			UVerticalBoxSlot* S = CenterStack->AddChildToVerticalBox(W);
-			S->SetHorizontalAlignment(HAlign_Center);
-			S->SetPadding(FMargin(0, TopPad, 0, 0));
-			return S;
-		};
+		UCanvasPanelSlot* S = Stage->AddChildToCanvas(W);
+		S->SetAutoSize(true);
+		S->SetAnchors(FAnchors(0.5f, AnchorY));
+		S->SetAlignment(FVector2D(0.5f, AnchorY));
+		S->SetPosition(FVector2D(0, Y));
+	};
 
-		AddCentered(MakeText(TEXT("ELIMINATED"), 15, DeathRed, true, true, 6.f), 0.f);
-		AddCentered(MakeText(TEXT("처치당했습니다"), 40, Text, false, true, -0.5f), 4.f);
-
+	// 상단: 사망 알림
+	{
+		UVerticalBox* Col = WidgetTree->ConstructWidget<UVerticalBox>();
+		AddCentered(Col, MakeText(TEXT("ELIMINATED"), 14, Red, true, true, 6.f), 0.f);
 		UHorizontalBox* Kill = WidgetTree->ConstructWidget<UHorizontalBox>();
-		Text_KillerName = MakeText(TEXT(""), 14, Text, false, true);
-		Text_KillRest = MakeText(TEXT(""), 14, TextSub);
+		Text_KillerName = MakeText(TEXT(""), 15, Text, false, true);
+		Text_KillRest = MakeText(TEXT(""), 15, TextSub);
 		Kill->AddChildToHorizontalBox(Text_KillerName);
 		Kill->AddChildToHorizontalBox(Text_KillRest);
-		AddCentered(Kill, 6.f);
+		AddCentered(Col, Kill, 6.f);
+		Place(Col, 0.f, 68.f);
+		KillInfo = Col;
+	}
 
-		// 4.3 리스폰 카운트다운 (링은 NativePaint에서 그린다)
-		TimerBox = WidgetTree->ConstructWidget<USizeBox>();
-		TimerBox->SetWidthOverride(248.f);
-		TimerBox->SetHeightOverride(248.f);
+	// 중앙: 쿨다운 링 + 버튼
+	{
+		UVerticalBox* Center = WidgetTree->ConstructWidget<UVerticalBox>();
+
+		Ring = WidgetTree->ConstructWidget<UDeathRingWidget>();
+		Ring->SetVisibility(ESlateVisibility::HitTestInvisible);
 		UVerticalBox* TimerCol = WidgetTree->ConstructWidget<UVerticalBox>();
-		Text_Count = MakeText(TEXT(""), 104, Text, true);
-		Text_CountSub = MakeText(TEXT(""), 15, TextMuted);
-		// CSS의 line-height:1 처럼 숫자 칸 높이를 글자 크기에 고정한다 (UMG 기본 줄 높이는 더 커서 아래 문구가 멀어짐)
-		CountBox = WidgetTree->ConstructWidget<USizeBox>();
-		CountBox->SetHeightOverride(104.f);
+		Text_Caption = MakeText(TEXT(""), 14, TextMuted, false, false, 1.f);
+		AddCentered(TimerCol, Text_Caption, 0.f);
+		Text_Count = MakeText(TEXT(""), 128, Text, true);
 		UBorder* CountHolder = MakeBox(FLinearColor::Transparent);
 		CountHolder->SetHorizontalAlignment(HAlign_Center);
 		CountHolder->SetVerticalAlignment(VAlign_Center);
 		CountHolder->SetContent(Text_Count);
-		CountBox->SetContent(CountHolder);
-		TimerCol->AddChildToVerticalBox(CountBox)->SetHorizontalAlignment(HAlign_Center);
-		CountSubSlot = TimerCol->AddChildToVerticalBox(Text_CountSub);
-		CountSubSlot->SetHorizontalAlignment(HAlign_Center);
-		CountSubSlot->SetPadding(FMargin(0, 4, 0, 0));
-		UBorder* TimerHolder = WidgetTree->ConstructWidget<UBorder>();
-		TimerHolder->SetBrush(FSlateBrush());
-		TimerHolder->SetBrushColor(FLinearColor::Transparent);
-		TimerHolder->SetHorizontalAlignment(HAlign_Center);
-		TimerHolder->SetVerticalAlignment(VAlign_Center);
-		TimerHolder->SetPadding(FMargin(0));
-		TimerHolder->SetContent(TimerCol);
-		Ring = WidgetTree->ConstructWidget<UDeathRingWidget>();
-		Ring->SetVisibility(ESlateVisibility::HitTestInvisible);
+		AddCentered(TimerCol, MakeSized(CountHolder, 0.f, 128.f), 4.f);
+
 		UOverlay* TimerOverlay = WidgetTree->ConstructWidget<UOverlay>();
 		UOverlaySlot* RingSlot = TimerOverlay->AddChildToOverlay(Ring);
 		RingSlot->SetHorizontalAlignment(HAlign_Fill); RingSlot->SetVerticalAlignment(VAlign_Fill);
-		UOverlaySlot* HolderSlot = TimerOverlay->AddChildToOverlay(TimerHolder);
-		HolderSlot->SetHorizontalAlignment(HAlign_Fill); HolderSlot->SetVerticalAlignment(VAlign_Fill);
-		TimerBox->SetContent(TimerOverlay);
-		AddCentered(TimerBox, 22.f);
+		UOverlaySlot* TextSlot = TimerOverlay->AddChildToOverlay(TimerCol);
+		TextSlot->SetHorizontalAlignment(HAlign_Center); TextSlot->SetVerticalAlignment(VAlign_Center);
+		AddCentered(Center, MakeSized(TimerOverlay, 280.f, 280.f), 0.f);
 
-		// 4.2 버튼 줄
 		UHorizontalBox* Buttons = WidgetTree->ConstructWidget<UHorizontalBox>();
+		Btn_ExitLobby = MakeActionButton(TEXT("ESC"), 40.f, TEXT("로비로 나가기"), ExitKeycap, Text_ExitKey, Text_ExitLabel, ExitBar);
+		Buttons->AddChildToHorizontalBox(Btn_ExitLobby);
+		Btn_Respawn = MakeActionButton(TEXT("SPACE"), 56.f, TEXT("리스폰"), RespawnKeycap, Text_RespawnKey, Text_RespawnLabel, RespawnBar);
+		Buttons->AddChildToHorizontalBox(Btn_Respawn)->SetPadding(FMargin(72, 0, 0, 0));
+		AddCentered(Center, Buttons, 56.f);
 
-		Btn_ExitLobby = MakeButton(Black(0.08f, 0.6f), White(0.3f), 1.f);
-		{
-			UHorizontalBox* In = WidgetTree->ConstructWidget<UHorizontalBox>();
-			UBorder* Key = MakeBox(FLinearColor::Transparent, White(0.35f), 1.f);
-			Key->SetPadding(FMargin(6, 1));
-			Key->SetContent(MakeText(TEXT("ESC"), 12, TextSub, true, true));
-			In->AddChildToHorizontalBox(Key)->SetVerticalAlignment(VAlign_Center);
-			UHorizontalBoxSlot* L = In->AddChildToHorizontalBox(MakeText(TEXT("로비로 나가기"), 17, Text, false, true));
-			L->SetPadding(FMargin(10, 0, 0, 0)); L->SetVerticalAlignment(VAlign_Center);
-			Btn_ExitLobby->SetContent(In);
-			if (UButtonSlot* BS = Cast<UButtonSlot>(In->Slot)) { BS->SetHorizontalAlignment(HAlign_Center); BS->SetVerticalAlignment(VAlign_Center); }
-		}
-		USizeBox* ExitSize = WidgetTree->ConstructWidget<USizeBox>();
-		ExitSize->SetWidthOverride(240.f); ExitSize->SetHeightOverride(60.f);
-		ExitSize->SetContent(Btn_ExitLobby);
-		Buttons->AddChildToHorizontalBox(ExitSize);
-
-		// 리스폰 버튼: 빛(Glow)은 버튼 뒤에서 스케일만 키워 바깥으로 퍼지게 한다 (레이아웃은 안 밀림)
-		Btn_Respawn = WidgetTree->ConstructWidget<UButton>();
-		{
-			UHorizontalBox* In = WidgetTree->ConstructWidget<UHorizontalBox>();
-			RespawnKeycap = MakeBox(FLinearColor::Transparent, White(0.2f), 1.f);
-			RespawnKeycap->SetPadding(FMargin(6, 1));
-			Text_RespawnKey = MakeText(TEXT("SPACE"), 12, TextDim, true, true);
-			RespawnKeycap->SetContent(Text_RespawnKey);
-			In->AddChildToHorizontalBox(RespawnKeycap)->SetVerticalAlignment(VAlign_Center);
-			Text_RespawnLabel = MakeText(TEXT("리스폰"), 17, TextDim, false, true);
-			UHorizontalBoxSlot* L = In->AddChildToHorizontalBox(Text_RespawnLabel);
-			L->SetPadding(FMargin(10, 0, 0, 0)); L->SetVerticalAlignment(VAlign_Center);
-			Btn_Respawn->SetContent(In);
-			if (UButtonSlot* BS = Cast<UButtonSlot>(In->Slot)) { BS->SetHorizontalAlignment(HAlign_Center); BS->SetVerticalAlignment(VAlign_Center); }
-		}
-		RespawnGlow = MakeBox(FLinearColor::Transparent, Accent, 2.f);
-		RespawnGlow->SetVisibility(ESlateVisibility::Collapsed);
-		RespawnGlow->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
-
-		UOverlay* RespawnOverlay = WidgetTree->ConstructWidget<UOverlay>();
-		UOverlaySlot* GlowSlot = RespawnOverlay->AddChildToOverlay(RespawnGlow);
-		GlowSlot->SetHorizontalAlignment(HAlign_Fill); GlowSlot->SetVerticalAlignment(VAlign_Fill);
-		UOverlaySlot* BtnSlot = RespawnOverlay->AddChildToOverlay(Btn_Respawn);   // 버튼이 240×60 전체를 채우도록
-		BtnSlot->SetHorizontalAlignment(HAlign_Fill); BtnSlot->SetVerticalAlignment(VAlign_Fill);
-		USizeBox* RespawnSize = WidgetTree->ConstructWidget<USizeBox>();
-		RespawnSize->SetWidthOverride(240.f); RespawnSize->SetHeightOverride(60.f);
-		RespawnSize->SetContent(RespawnOverlay);
-		Buttons->AddChildToHorizontalBox(RespawnSize)->SetPadding(FMargin(12, 0, 0, 0));
-
-		AddCentered(Buttons, 24.f);
-
-		Text_Hint = MakeText(TEXT(""), 13, TextMuted);
-		AddCentered(Text_Hint, 14.f);
-
-		UCanvasPanelSlot* S = Stage->AddChildToCanvas(CenterStack);
-		S->SetAutoSize(true);
-		S->SetAnchors(FAnchors(0.5f, 0.f));
-		S->SetAlignment(FVector2D(0.5f, 0.f));
-		S->SetPosition(FVector2D(0, 66));
-		CenterStack->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
+		Place(Center, 0.f, 146.f);
+		CenterStack = Center;
 	}
 
-	// 4.4 하단 생존 기록 띠
+	// 하단: 이번 생존 기록
 	{
-		UOverlay* Strip = WidgetTree->ConstructWidget<UOverlay>();
-
-		// 배경: 아래 0.94 → 위 0.78 세로 그라데이션
-		UDeathShapeWidget* StripBg = WidgetTree->ConstructWidget<UDeathShapeWidget>();
-		StripBg->SetGradient(false, FLinearColor(8.f / 255.f, 8.f / 255.f, 8.f / 255.f, 0.78f), FLinearColor(8.f / 255.f, 8.f / 255.f, 8.f / 255.f, 0.94f));
-		StripBg->SetVisibility(ESlateVisibility::HitTestInvisible);
-		{
-			UOverlaySlot* BS = Strip->AddChildToOverlay(StripBg);
-			BS->SetHorizontalAlignment(HAlign_Fill); BS->SetVerticalAlignment(VAlign_Fill);
-			USizeBox* TopLine = WidgetTree->ConstructWidget<USizeBox>();
-			TopLine->SetHeightOverride(1.f);
-			TopLine->SetContent(MakeBox(White(0.12f)));
-			UOverlaySlot* TS = Strip->AddChildToOverlay(TopLine);
-			TS->SetVerticalAlignment(VAlign_Top);
-			TS->SetHorizontalAlignment(HAlign_Fill);
-		}
-
+		UVerticalBox* Col = WidgetTree->ConstructWidget<UVerticalBox>();
+		AddCentered(Col, MakeText(TEXT("이번 생존 기록"), 11, TextMuted, false, false, 2.f), 0.f);
 		UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
-
-		// 제목 칸 (폭 160, 세로 가운데, 간격 4)
-		{
-			UVerticalBox* Col = WidgetTree->ConstructWidget<UVerticalBox>();
-			Col->AddChildToVerticalBox(MakeText(TEXT("LIFE SUMMARY"), 12, Accent, true, true, 3.f));
-			Col->AddChildToVerticalBox(MakeText(TEXT("이번 생존 기록"), 16, Text, false, true))->SetPadding(FMargin(0, 4, 0, 0));
-			USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>();
-			Size->SetWidthOverride(160.f);
-			Size->SetContent(Col);
-			Row->AddChildToHorizontalBox(Size)->SetVerticalAlignment(VAlign_Center);
-		}
-
-		// 기록 칸 4개 (남은 폭을 균등 분할, 띠 높이 전체)
+		const TCHAR* Labels[4] = { TEXT("처치"), TEXT("연속 처치"), TEXT("생존 시간"), TEXT("가한 피해") };
 		for (int32 i = 0; i < 4; ++i)
 		{
-			UTextBlock* L = nullptr; UTextBlock* V = nullptr; UTextBlock* Sub = nullptr;
-			UHorizontalBoxSlot* S = Row->AddChildToHorizontalBox(MakeStatCell(i, L, V, Sub));
-			Text_StatLabel[i] = L; Text_StatValue[i] = V; Text_StatSub[i] = Sub;
-			S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-			S->SetVerticalAlignment(VAlign_Fill);
+			Row->AddChildToHorizontalBox(MakeStatCell(i > 0, Labels[i], Text, Text_StatValue[i]));
 		}
-
-		// 크레딧 칸: 폭 280, margin-left 4, 왼쪽 2px ACCENT, 가로 그라데이션 14% → 2%, 왼쪽 패딩 24
-		{
-			UHorizontalBox* Cell = WidgetTree->ConstructWidget<UHorizontalBox>();
-			USizeBox* Bar = WidgetTree->ConstructWidget<USizeBox>();
-			Bar->SetWidthOverride(2.f);
-			Bar->SetContent(MakeBox(Accent));
-			Cell->AddChildToHorizontalBox(Bar)->SetVerticalAlignment(VAlign_Fill);
-
-			UVerticalBox* Col = WidgetTree->ConstructWidget<UVerticalBox>();
-
-			// 위 줄: 획득 크레딧 ........ 보유 5.4K  (오른쪽 padding 4)
-			UHorizontalBox* Top = WidgetTree->ConstructWidget<UHorizontalBox>();
-			Top->AddChildToHorizontalBox(MakeText(TEXT("획득 크레딧"), 12, Accent, false, true))->SetVerticalAlignment(VAlign_Center);
-			Top->AddChildToHorizontalBox(WidgetTree->ConstructWidget<USpacer>())->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-			Top->AddChildToHorizontalBox(MakeText(TEXT("보유 "), 12, TextMuted))->SetVerticalAlignment(VAlign_Center);
-			Text_CreditTotal = MakeText(TEXT(""), 14, TextSub, true);
-			Top->AddChildToHorizontalBox(Text_CreditTotal)->SetVerticalAlignment(VAlign_Center);
-			Col->AddChildToVerticalBox(Top)->SetPadding(FMargin(0, 0, 4, 0));
-
-			// 가운데: 육각형 아이콘 26 + +180
-			UHorizontalBox* Mid = WidgetTree->ConstructWidget<UHorizontalBox>();
-			UDeathShapeWidget* CoinIcon = WidgetTree->ConstructWidget<UDeathShapeWidget>();
-			CoinIcon->SetIcon(4, Accent, 1.8f, 26.f);
-			UHorizontalBoxSlot* IS = Mid->AddChildToHorizontalBox(CoinIcon);
-			IS->SetVerticalAlignment(VAlign_Center); IS->SetPadding(FMargin(0, 0, 10, 0));
-			Text_CreditGain = MakeText(TEXT(""), 40, Accent, true, true);
-			USizeBox* GainBox = WidgetTree->ConstructWidget<USizeBox>();   // line-height 1 → 40px
-			GainBox->SetHeightOverride(46.f);
-			UBorder* GainHolder = MakeBox(FLinearColor::Transparent);
-			GainHolder->SetVerticalAlignment(VAlign_Center);
-			GainHolder->SetContent(Text_CreditGain);
-			GainBox->SetContent(GainHolder);
-			Mid->AddChildToHorizontalBox(GainBox)->SetVerticalAlignment(VAlign_Center);
-			Col->AddChildToVerticalBox(Mid)->SetPadding(FMargin(0, 6, 0, 0));
-
-			Text_CreditBreakdown = MakeText(TEXT(""), 11, TextMuted);
-			Col->AddChildToVerticalBox(Text_CreditBreakdown)->SetPadding(FMargin(0, 6, 0, 0));
-
-			UOverlay* Body = WidgetTree->ConstructWidget<UOverlay>();
-			UDeathShapeWidget* Tint = WidgetTree->ConstructWidget<UDeathShapeWidget>();
-			Tint->SetGradient(true, FLinearColor(Accent.R, Accent.G, Accent.B, 0.14f), FLinearColor(Accent.R, Accent.G, Accent.B, 0.02f));
-			Tint->SetVisibility(ESlateVisibility::HitTestInvisible);
-			UOverlaySlot* TintSlot = Body->AddChildToOverlay(Tint);
-			TintSlot->SetHorizontalAlignment(HAlign_Fill); TintSlot->SetVerticalAlignment(VAlign_Fill);
-			UOverlaySlot* ColSlot = Body->AddChildToOverlay(Col);
-			ColSlot->SetHorizontalAlignment(HAlign_Fill); ColSlot->SetVerticalAlignment(VAlign_Center);
-			ColSlot->SetPadding(FMargin(24, 0, 0, 0));
-			Cell->AddChildToHorizontalBox(Body)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-
-			USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>();
-			Size->SetWidthOverride(280.f);
-			Size->SetContent(Cell);
-			UHorizontalBoxSlot* CS = Row->AddChildToHorizontalBox(Size);
-			CS->SetVerticalAlignment(VAlign_Fill);
-			CS->SetPadding(FMargin(4, 0, 0, 0));
-		}
-
-		UBorder* Pad = MakeBox(FLinearColor::Transparent);
-		Pad->SetPadding(FMargin(56, 0));
-		Pad->SetContent(Row);
-		UOverlaySlot* PadSlot = Strip->AddChildToOverlay(Pad);   // 기본 정렬이 Left라 띠 전체 폭을 못 채우던 문제
-		PadSlot->SetHorizontalAlignment(HAlign_Fill);
-		PadSlot->SetVerticalAlignment(VAlign_Fill);
-
-		SummaryStrip = Strip;
-		UCanvasPanelSlot* S = Stage->AddChildToCanvas(Strip);
-		S->SetAnchors(FAnchors(0.f, 1.f, 1.f, 1.f));
-		S->SetOffsets(FMargin(0, -108, 0, 108));
-		S->SetAlignment(FVector2D(0.f, 0.f));
+		Row->AddChildToHorizontalBox(MakeStatCell(true, TEXT("획득 크레딧"), Accent, Text_CreditGain));
+		AddCentered(Col, Row, 14.f);
+		Place(Col, 1.f, -52.f);
+		SummaryBlock = Col;
 	}
 
-	// 4.5 로비로 나가기 확인 창
+	// 로비로 나가기 확인 창
 	{
-		ConfirmOverlay = MakeBox(Black(0.02f, 0.7f));
+		ConfirmOverlay = MakeBox(Dark(5, 0.72f));
 		ConfirmOverlay->SetHorizontalAlignment(HAlign_Center);
 		ConfirmOverlay->SetVerticalAlignment(VAlign_Center);
 
-		UVerticalBox* Win = WidgetTree->ConstructWidget<UVerticalBox>();
-		USizeBox* AccentBar = WidgetTree->ConstructWidget<USizeBox>();
-		AccentBar->SetHeightOverride(3.f);
-		AccentBar->SetContent(MakeBox(Accent));
-		Win->AddChildToVerticalBox(AccentBar);
-
-		UBorder* Body = MakeBox(Black(0.06f, 0.97f), White(0.18f), 1.f);
-		Body->SetPadding(FMargin(28, 26, 28, 24));
 		UVerticalBox* Col = WidgetTree->ConstructWidget<UVerticalBox>();
-		Col->AddChildToVerticalBox(MakeText(TEXT("로비로 나가시겠습니까?"), 20, Text, false, true));
-		Text_ConfirmBody = MakeText(TEXT(""), 13, TextSub);
+		AddCentered(Col, MakeText(TEXT("로비로 나가시겠습니까?"), 20, Text, false, true), 0.f);
+		Text_ConfirmBody = MakeText(TEXT(""), 13, TextMuted);
 		Text_ConfirmBody->SetAutoWrapText(true);
-		Text_ConfirmBody->SetLineHeightPercentage(1.6f);
+		Text_ConfirmBody->SetJustification(ETextJustify::Center);
+		Text_ConfirmBody->SetLineHeightPercentage(1.35f);
 		Col->AddChildToVerticalBox(Text_ConfirmBody)->SetPadding(FMargin(0, 10, 0, 0));
+		Col->AddChildToVerticalBox(MakeSized(MakeBox(White(0.25f)), 0.f, 1.f))->SetPadding(FMargin(0, 22, 0, 0));
 
 		UHorizontalBox* Btns = WidgetTree->ConstructWidget<UHorizontalBox>();
-		Btn_Cancel = MakeButton(Black(0.08f, 0.6f), White(0.3f), 1.f);
-		{
-			UTextBlock* L = MakeText(TEXT("취소"), 14, Text, false, true);
-			Btn_Cancel->SetContent(L);
-			if (UButtonSlot* BS = Cast<UButtonSlot>(L->Slot)) { BS->SetHorizontalAlignment(HAlign_Center); BS->SetVerticalAlignment(VAlign_Center); }
-		}
-		Btn_Exit = MakeButton(Accent, FLinearColor::Transparent, 0.f);
-		{
-			UTextBlock* L = MakeText(TEXT("나가기"), 14, AccentText, false, true);
-			Btn_Exit->SetContent(L);
-			if (UButtonSlot* BS = Cast<UButtonSlot>(L->Slot)) { BS->SetHorizontalAlignment(HAlign_Center); BS->SetVerticalAlignment(VAlign_Center); }
-		}
-		USizeBox* CancelSize = WidgetTree->ConstructWidget<USizeBox>();
-		CancelSize->SetHeightOverride(46.f); CancelSize->SetContent(Btn_Cancel);
-		USizeBox* ExitSize = WidgetTree->ConstructWidget<USizeBox>();
-		ExitSize->SetHeightOverride(46.f); ExitSize->SetContent(Btn_Exit);
-		UHorizontalBoxSlot* CS = Btns->AddChildToHorizontalBox(CancelSize);
-		CS->SetSize(FSlateChildSize(ESlateSizeRule::Fill)); CS->SetPadding(FMargin(0, 0, 5, 0));
-		UHorizontalBoxSlot* ES = Btns->AddChildToHorizontalBox(ExitSize);
-		ES->SetSize(FSlateChildSize(ESlateSizeRule::Fill)); ES->SetPadding(FMargin(5, 0, 0, 0));
-		Col->AddChildToVerticalBox(Btns)->SetPadding(FMargin(0, 22, 0, 0));
+		UBorder* CancelPad = MakeBox(FLinearColor::Transparent);
+		CancelPad->SetPadding(FMargin(4, 8));
+		CancelPad->SetContent(MakeText(TEXT("취소"), 15, TextSub));
+		Btn_Cancel = MakeFlatButton(CancelPad);
+		Btns->AddChildToHorizontalBox(Btn_Cancel);
 
-		Body->SetContent(Col);
-		Win->AddChildToVerticalBox(Body);
+		UVerticalBox* ExitCol = WidgetTree->ConstructWidget<UVerticalBox>();
+		AddCentered(ExitCol, MakeText(TEXT("나가기"), 15, Text, false, true), 8.f);
+		ExitCol->AddChildToVerticalBox(MakeSized(MakeBox(Accent), 0.f, 3.f))->SetPadding(FMargin(0, 9, 0, 0));
+		Btn_Exit = MakeFlatButton(ExitCol);
+		Btns->AddChildToHorizontalBox(Btn_Exit)->SetPadding(FMargin(48, 0, 0, 0));
+		AddCentered(Col, Btns, 14.f);
 
-		USizeBox* WinSize = WidgetTree->ConstructWidget<USizeBox>();
-		WinSize->SetWidthOverride(420.f);
-		WinSize->SetContent(Win);
-		ConfirmOverlay->SetContent(WinSize);
+		ConfirmOverlay->SetContent(MakeSized(Col, 380.f, 0.f));
 		ConfirmOverlay->SetVisibility(ESlateVisibility::Collapsed);
 
 		UCanvasPanelSlot* S = Stage->AddChildToCanvas(ConfirmOverlay);
 		S->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
-		S->SetOffsets(FMargin(0));
+		S->SetOffsets(FMargin(-StageW));   // 16:9가 아닌 화면에서도 가장자리까지 덮는다
 	}
 
-	// 4.6 알림
+	// 알림: 글자 + 주황 밑줄
 	{
-		Toast = MakeBox(Black(0.055f, 0.92f), White(0.18f), 1.f);
-		UHorizontalBox* In = WidgetTree->ConstructWidget<UHorizontalBox>();
-		USizeBox* AccentBar = WidgetTree->ConstructWidget<USizeBox>();
-		AccentBar->SetWidthOverride(3.f);
-		AccentBar->SetContent(MakeBox(Accent));
-		In->AddChildToHorizontalBox(AccentBar)->SetVerticalAlignment(VAlign_Fill);
+		UVerticalBox* Col = WidgetTree->ConstructWidget<UVerticalBox>();
 		Text_Toast = MakeText(TEXT(""), 13, Text);
-		UHorizontalBoxSlot* TS = In->AddChildToHorizontalBox(Text_Toast);
-		TS->SetPadding(FMargin(15, 10, 18, 10));
-		TS->SetVerticalAlignment(VAlign_Center);
-		Toast->SetContent(In);
-		Toast->SetVisibility(ESlateVisibility::Collapsed);
-
-		UCanvasPanelSlot* S = Stage->AddChildToCanvas(Toast);
-		S->SetAutoSize(true);
-		S->SetAnchors(FAnchors(0.5f, 1.f));
-		S->SetAlignment(FVector2D(0.5f, 1.f));
-		S->SetPosition(FVector2D(0, -114));
+		AddCentered(Col, Text_Toast, 0.f);
+		FLinearColor Line = Accent; Line.A = 0.8f;
+		Col->AddChildToVerticalBox(MakeSized(MakeBox(Line), 0.f, 1.f))->SetPadding(FMargin(0, 4, 0, 0));
+		Col->SetVisibility(ESlateVisibility::Collapsed);
+		Toast = Col;
+		Place(Col, 0.f, 118.f);
 	}
 
 	Btn_ExitLobby->OnClicked.AddDynamic(this, &UDeathScreenWidget::HandleLobbyClicked);
@@ -647,6 +477,7 @@ void UDeathScreenWidget::Show(const FDeathScreenData& InData, float InRespawnDel
 	ToastLeft = 0.f;
 
 	RefreshData();
+	SetSceneGrayscale(true);
 	SetState(RespawnDelaySec <= 0.f ? EDeathScreenState::Ready : EDeathScreenState::Waiting);
 
 	if (!IsInViewport())
@@ -667,109 +498,85 @@ void UDeathScreenWidget::RefreshData()
 	if (!Text_KillerName) { return; }
 
 
-	// 처치자 없음(자멸/자진 이탈)이면 이름 칸을 비우고 문구만 보여준다. 비어 있는 항목(무기, 부위, 거리)은 생략한다.
+	// 처치자 없음(자멸/자진 이탈)이면 문구만 보여준다. 비어 있는 항목(무기, 부위, 거리)은 생략한다.
 	Text_KillerName->SetText(Data.KillerName);
+	FString Rest;
 	if (Data.KillerName.IsEmpty())
 	{
-		Text_KillRest->SetText(FText::FromString(TEXT("스스로 쓰러졌습니다")));
+		Rest = TEXT("스스로 쓰러졌습니다");
 	}
 	else
 	{
-		FString Rest = Data.WeaponName.IsEmpty() ? TEXT(" 님에게") : FString::Printf(TEXT(" 님의 %s"), *Data.WeaponName.ToString());
+		if (!Data.WeaponName.IsEmpty()) { Rest += TEXT(" · ") + Data.WeaponName.ToString(); }
 		if (!Data.HitPart.IsEmpty()) { Rest += TEXT(" · ") + Data.HitPart.ToString(); }
 		if (Data.DistanceM > 0) { Rest += FString::Printf(TEXT(" · %dm"), Data.DistanceM); }
-		Text_KillRest->SetText(FText::FromString(Rest));
 	}
+	Text_KillRest->SetText(FText::FromString(Rest));
 
-	const TCHAR* Labels[4] = { TEXT("처치"), TEXT("연속 처치"), TEXT("생존 시간"), TEXT("가한 피해") };
 	const FString Values[4] = { FormatCompact(Data.Kills), FormatCompact(Data.Streak), MinSec(Data.AliveSec), FormatCompact(Data.Damage) };
-	const FString Subs[4] = {
-		FString::Printf(TEXT("헤드샷 %d"), Data.Headshots),
-		FString::Printf(TEXT("최고 %d"), Data.BestStreak),
-		FString::Printf(TEXT("평균 %s"), *MinSec(Data.AvgAliveSec)),
-		FString::Printf(TEXT("명중률 %d%%"), Data.AccuracyPct) };
 	for (int32 i = 0; i < 4; ++i)
 	{
-		Text_StatLabel[i]->SetText(FText::FromString(Labels[i]));
 		Text_StatValue[i]->SetText(FText::FromString(Values[i]));
-		Text_StatSub[i]->SetText(FText::FromString(Subs[i]));
 	}
 
 	const FString Gain = TEXT("+") + FormatCompact(Data.CreditGain);
-	Text_CreditGain->SetText(FText::FromString(Gain));
-	Text_CreditTotal->SetText(FText::FromString(FormatCompact(Data.CreditTotal)));
-	Text_CreditBreakdown->SetText(FText::FromString(Data.CreditPerKill > 0
-		? FString::Printf(TEXT("처치 %d × %d · 연속 처치 보너스 +%d"), Data.Kills, Data.CreditPerKill, Data.StreakBonus)
-		: FString::Printf(TEXT("처치 %d회 · 연속 처치 보너스 포함"), Data.Kills)));
+	Text_CreditGain->SetText(FText::FromString(bReduceMotion ? Gain : FString(TEXT("+0"))));   // NativeTick에서 올라간다
 	Text_ConfirmBody->SetText(FText::FromString(FString::Printf(
-		TEXT("이번 전투에서 얻은 크레딧(%s)은 그대로 지급되며, 현재 연속 처치 기록은 초기화됩니다."), *Gain)));
+		TEXT("획득한 크레딧(%s)은 지급되고, 연속 처치 기록은 초기화됩니다."), *Gain)));
 }
 
 void UDeathScreenWidget::SetState(EDeathScreenState NewState)
 {
 	using namespace DeathScreenColor;
 	State = NewState;
-	ReadyFillTime = 0.f;
 	if (!Text_Count) { return; }
 
 	const bool bReady = State != EDeathScreenState::Waiting;
-	CountBox->SetHeightOverride(bReady ? 60.f : 104.f);
-	CountSubSlot->SetPadding(FMargin(0, bReady ? 8.f : 16.f, 0, 0));
+	if (!bReady) { ReadyFillTime = 0.f; }
 	Btn_Respawn->SetIsEnabled(State == EDeathScreenState::Ready);
-	RespawnGlow->SetVisibility(ESlateVisibility::Collapsed);   // READY 버튼 확산 애니메이션은 사용하지 않는다
 
+	Text_Caption->SetText(FText::FromString(State == EDeathScreenState::Spawning ? TEXT("투입 중") : bReady ? TEXT("리스폰 가능") : TEXT("리스폰까지")));
+	Text_Caption->SetColorAndOpacity(FSlateColor(bReady ? Accent : TextMuted));
 	if (bReady)
 	{
-		Text_Count->SetFont(MakeFont(42, true, false, 4.f));
+		Text_Count->SetFont(MakeFont(56, true, false, 4.f));
 		Text_Count->SetText(FText::FromString(TEXT("READY")));
 		Text_Count->SetColorAndOpacity(FSlateColor(Accent));
+		Text_Count->SetRenderTranslation(FVector2D(0.f, 5.f));
 	}
 	else
 	{
-		Text_Count->SetFont(MakeFont(104, true, false, 0.f));
+		Text_Count->SetFont(MakeFont(128, true, false, 0.f));
 		Text_Count->SetColorAndOpacity(FSlateColor(Text));
+		Text_Count->SetRenderTranslation(FVector2D::ZeroVector);
 	}
-	Text_CountSub->SetText(FText::FromString(State == EDeathScreenState::Spawning ? TEXT("투입 중") : bReady ? TEXT("리스폰 가능") : TEXT("초 후 활성화")));
-	Text_CountSub->SetColorAndOpacity(FSlateColor(State == EDeathScreenState::Spawning ? Text : TextMuted));
 
-	Text_Hint->SetText(FText::FromString(
-		State == EDeathScreenState::Spawning ? TEXT("아레나에 다시 투입되는 중입니다")
-		: bReady ? TEXT("리스폰 버튼을 누르면 바로 투입됩니다 · 리스폰 지점은 적과 먼 곳에서 무작위로 정해집니다")
-		         : TEXT("시간이 지나면 리스폰 버튼이 활성화됩니다 · 대기 중에도 로비로 나갈 수 있습니다")));
-
-	ApplyButtonLook();
 	RefreshCountdown();
+	RefreshButtons(0.f);
 }
 
-void UDeathScreenWidget::ApplyButtonLook()
+// hover 중이면 글자·키 표시를 주황으로 바꾸고 아래 막대를 왼쪽에서 채운다.
+void UDeathScreenWidget::RefreshButtons(float DeltaTime)
 {
 	using namespace DeathScreenColor;
-	switch (State)
+
+	auto Apply = [&](UButton* Btn, float& Hover, UBorder* Keycap, UTextBlock* Key, UTextBlock* Label, UWidget* Bar)
 	{
-	case EDeathScreenState::Waiting:
-	{
-		const FLinearColor Fill(0.16f, 0.16f, 0.16f, 0.7f);
-		SetButtonLook(Btn_Respawn, Fill, White(0.14f), 1.f, Fill, White(0.14f));
-		Text_RespawnLabel->SetColorAndOpacity(FSlateColor(TextDim));
-		Text_RespawnKey->SetColorAndOpacity(FSlateColor(TextDim));
-		RespawnKeycap->SetBrush(MakeBrush(FLinearColor::Transparent, White(0.2f), 1.f));
-		break;
-	}
-	case EDeathScreenState::Ready:
-		SetButtonLook(Btn_Respawn, Accent, FLinearColor::Transparent, 0.f, Accent, FLinearColor::Transparent);
-		Text_RespawnLabel->SetColorAndOpacity(FSlateColor(AccentText));
-		Text_RespawnKey->SetColorAndOpacity(FSlateColor(AccentText));
-		RespawnKeycap->SetBrush(MakeBrush(FLinearColor::Transparent, FLinearColor(AccentText.R, AccentText.G, AccentText.B, 0.5f), 1.f));
-		break;
-	case EDeathScreenState::Spawning:
-	{
-		const FLinearColor Dim(Accent.R, Accent.G, Accent.B, 0.75f);
-		SetButtonLook(Btn_Respawn, Dim, FLinearColor::Transparent, 0.f, Dim, FLinearColor::Transparent);
-		Text_RespawnLabel->SetColorAndOpacity(FSlateColor(AccentText));
-		Text_RespawnKey->SetColorAndOpacity(FSlateColor(AccentText));
-		break;
-	}
-	}
+		const bool bEnabled = Btn->GetIsEnabled();
+		const float Goal = bEnabled && Btn->IsHovered() ? 1.f : 0.f;
+		Hover = bReduceMotion ? Goal : FMath::FInterpConstantTo(Hover, Goal, DeltaTime, 4.f);   // 0.25초
+		if (!bEnabled) { Hover = 0.f; }
+
+		const FLinearColor LabelColor = bEnabled ? FMath::Lerp(Text, Accent, Hover) : TextDim;
+		const FLinearColor KeyColor = bEnabled ? FMath::Lerp(TextSub, Accent, Hover) : TextDim;
+		const FLinearColor Edge = bEnabled ? FMath::Lerp(White(0.45f), Accent, Hover) : White(0.2f);
+		Label->SetColorAndOpacity(FSlateColor(LabelColor));
+		Key->SetColorAndOpacity(FSlateColor(KeyColor));
+		Keycap->SetBrush(MakeBrush(FLinearColor::Transparent, Edge, 1.f));
+		Bar->SetRenderScale(FVector2D(1.f - FMath::Square(1.f - Hover), 1.f));
+	};
+	Apply(Btn_ExitLobby, ExitHover, ExitKeycap, Text_ExitKey, Text_ExitLabel, ExitBar);
+	Apply(Btn_Respawn, RespawnHover, RespawnKeycap, Text_RespawnKey, Text_RespawnLabel, RespawnBar);
 }
 
 void UDeathScreenWidget::RefreshCountdown()
@@ -779,7 +586,7 @@ void UDeathScreenWidget::RefreshCountdown()
 	{
 		const int32 Secs = FMath::CeilToInt(Remaining);
 		Text_Count->SetText(FText::AsNumber(Secs));
-		Text_RespawnLabel->SetText(FText::FromString(FString::Printf(TEXT("리스폰 (%d)"), Secs)));
+		Text_RespawnLabel->SetText(FText::FromString(FString::Printf(TEXT("리스폰 %d"), Secs)));
 	}
 	else
 	{
@@ -789,10 +596,48 @@ void UDeathScreenWidget::RefreshCountdown()
 
 // ── 동작 ─────────────────────────────────────────────────────
 
+// 사망 화면이 떠 있는 동안만 뒤의 게임 화면을 흑백으로 만든다. 이 클라이언트에만 생기는 액터다.
+void UDeathScreenWidget::SetSceneGrayscale(bool bEnable)
+{
+	if (!bEnable)
+	{
+		if (IsValid(GrayscaleVolume)) { GrayscaleVolume->Destroy(); }
+		GrayscaleVolume = nullptr;
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!World || IsValid(GrayscaleVolume)) { return; }
+
+	FActorSpawnParameters Params;
+	Params.ObjectFlags |= RF_Transient;
+	GrayscaleVolume = World->SpawnActor<APostProcessVolume>(Params);
+	if (GrayscaleVolume)
+	{
+		GrayscaleVolume->bUnbound = true;
+		GrayscaleVolume->Priority = 100.f;
+		GrayscaleVolume->Settings.bOverride_ColorSaturation = true;
+		GrayscaleVolume->Settings.ColorSaturation = FVector4(1.f, 1.f, 1.f, 0.f);
+	}
+}
+
+void UDeathScreenWidget::NativeDestruct()
+{
+	SetSceneGrayscale(false);
+	Super::NativeDestruct();
+}
+
 void UDeathScreenWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 	AnimTime += InDeltaTime;
+
+	// 획득 크레딧: 띠가 나타난 뒤 0에서 실제 값까지 올라간다(0.4초 뒤 시작, 1초, ease-out).
+	if (Text_CreditGain && !bReduceMotion)
+	{
+		const float T = FMath::Clamp((AnimTime - 0.4f) / 1.f, 0.f, 1.f);
+		const int64 Shown = FMath::RoundToInt64(static_cast<double>(Data.CreditGain) * (1.f - FMath::Square(1.f - T)));
+		Text_CreditGain->SetText(FText::FromString(TEXT("+") + FormatCompact(Shown)));
+	}
 
 	// 카운트다운은 대기 상태에서만 흐른다 (리스폰을 눌러도 다시 시작하지 않음)
 	if (State == EDeathScreenState::Waiting)
@@ -802,40 +647,34 @@ void UDeathScreenWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 		else { RefreshCountdown(); }
 	}
 
-	// 등장 연출: 중앙 묶음 0.5초, 하단 띠는 0.2초 늦게. 아래 10px에서 올라오며 나타남.
+	// 등장 연출: 0.4초 동안 나타남. 상단 → 중앙(0.1초 뒤) → 하단(0.2초 뒤)
 	auto Reveal = [this](UWidget* W, float Delay)
 	{
 		if (!W) { return; }
-		const float A = bReduceMotion ? 1.f : FMath::Clamp((AnimTime - Delay) / 0.5f, 0.f, 1.f);
-		const float Ease = 1.f - FMath::Cube(1.f - A);
-		W->SetRenderOpacity(A);
-		W->SetRenderTranslation(FVector2D(0.f, 10.f * (1.f - Ease)));
+		const float A = bReduceMotion ? 1.f : FMath::Clamp((AnimTime - Delay) / 0.4f, 0.f, 1.f);
+		W->SetRenderOpacity(1.f - FMath::Square(1.f - A));
 	};
-	Reveal(CenterStack, 0.f);
-	Reveal(SummaryStrip, 0.2f);
+	Reveal(KillInfo, 0.f);
+	Reveal(CenterStack, 0.1f);
+	Reveal(SummaryBlock, 0.2f);
 
-	// 직접 그리는 레이어 갱신: 비네트 맥동(0.55 ↔ 0.9, 2.4초), 카운트다운 링
-	if (Backdrop)
-	{
-		Backdrop->SetPulse(bReduceMotion ? 0.725f
-			: FMath::Lerp(0.55f, 0.9f, 0.5f - 0.5f * FMath::Cos(2.f * PI * AnimTime / PulsePeriod)));
-	}
+	RefreshButtons(InDeltaTime);
+
 	if (Ring)
 	{
-		const bool bWaiting = State == EDeathScreenState::Waiting;
-		float Frac = 1.f;
-		if (bWaiting)
+		if (State == EDeathScreenState::Waiting)
 		{
-			Frac = Total > 0.f ? FMath::Clamp(Remaining / Total, 0.f, 1.f) : 0.f;
+			// 남은 시간만큼: 6시에서 시작해 시계 반대 방향
+			const float Frac = Total > 0.f ? FMath::Clamp(Remaining / Total, 0.f, 1.f) : 0.f;
+			Ring->SetRing(Frac, false, DeathScreenColor::Blue);
 		}
-		else if (State == EDeathScreenState::Ready && !bReduceMotion)
+		else
 		{
-			// 카운트다운이 끝나면 링이 0에서 다시 가득 찰 때까지 채워진다(0.5초, ease-out).
+			// 끝나면 주황 링이 시계 방향으로 0.7초 동안 다시 가득 참
 			ReadyFillTime += InDeltaTime;
-			const float T = FMath::Clamp(ReadyFillTime / 0.5f, 0.f, 1.f);
-			Frac = 1.f - FMath::Square(1.f - T);
+			const float T = bReduceMotion ? 1.f : FMath::Clamp(ReadyFillTime / RingFillSeconds, 0.f, 1.f);
+			Ring->SetRing(1.f - FMath::Cube(1.f - T), true, DeathScreenColor::Accent);
 		}
-		Ring->SetRing(Frac, bWaiting ? DeathScreenColor::DeathRed : DeathScreenColor::Accent);
 	}
 
 
@@ -905,7 +744,7 @@ void UDeathScreenWidget::DoExit()
 }
 
 // ── 직접 그리는 레이어 ───────────────────────────────────────
-// 배경 어둡게 · 비네트와 카운트다운 링은 별도 위젯으로 만들어 UI 아래(첫 자식)에 둔다.
+// 배경 어둡게와 카운트다운 링은 별도 위젯으로 만들어 UI 아래에 둔다.
 // (UUserWidget::NativePaint는 자식 위젯보다 위에 그려지므로 쓰지 않는다.)
 
 int32 SDeathBackdrop::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -915,56 +754,68 @@ int32 SDeathBackdrop::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 	const float S = FMath::Min(Size.X / StageW, Size.Y / StageH);
 	const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("GenericWhiteBox");
 
-	// 2. 어둡게: 전체 평면 + 가장자리로 갈수록 더 어둡게 (중앙 0.35 → 가장자리 0.92 근사)
+	// 시안의 배경 필터 brightness(.42). 흑백 처리는 SetSceneGrayscale에서 한다.
 	FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), WhiteBrush,
-		ESlateDrawEffect::None, FLinearColor(0.04f, 0.04f, 0.04f, 0.40f));
-	PaintEdges(OutDrawElements, LayerId + 1, AllottedGeometry, FLinearColor(0.04f, 0.04f, 0.04f, 0.75f), 600.f * S);
+		ESlateDrawEffect::None, DeathScreenColor::Dark(0, 0.58f));
 
-	// 3. 비네트: 투명도 0.55 ↔ 0.9 (Pulse), 안쪽 그림자 180px
-	PaintEdges(OutDrawElements, LayerId + 2, AllottedGeometry,
-		FLinearColor(170.f / 255.f, 36.f / 255.f, 24.f / 255.f, 0.55f * Pulse), 180.f * S);
+	// 전체 어둡게 (시안의 타원 그라데이션 0.4~0.62를 평면으로 근사)
+	FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), WhiteBrush,
+		ESlateDrawEffect::None, DeathScreenColor::Dark(8, 0.52f));
+
+	// 아래 240px 그라데이션 (바닥 0.7 → 0)
+	const float Height = 240.f * S;
+	constexpr int32 Steps = 80;
+	const float Band = Height / Steps;
+	for (int32 i = 0; i < Steps; ++i)
+	{
+		FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1,
+			AllottedGeometry.ToPaintGeometry(FVector2f(Size.X, Band), FSlateLayoutTransform(FVector2f(0.f, Size.Y - Height + i * Band))),
+			WhiteBrush, ESlateDrawEffect::None, DeathScreenColor::Dark(5, 0.7f * (i + 0.5f) / Steps));
+	}
+
+	// 가장자리의 붉은 안쪽 그림자
+	FLinearColor Blood = FLinearColor::FromSRGBColor(FColor(150, 30, 20));
+	Blood.A = 0.3f;
+	PaintEdges(OutDrawElements, LayerId + 2, AllottedGeometry, Blood, 140.f * S);
 	return LayerId + 3;
 }
 
 int32 SDeathRing::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
 {
-	constexpr float Radius = 114.f;
 	const FVector2f Center = AllottedGeometry.GetLocalSize() * 0.5f;
 
-	// 바탕 원
-	FSlateRoundedBoxBrush Disc(FLinearColor::White, Radius);   // 색은 InTint로 준다
-	FSlateDrawElement::MakeBox(OutDrawElements, LayerId,
-		AllottedGeometry.ToPaintGeometry(FVector2f(Radius * 2.f, Radius * 2.f), FSlateLayoutTransform(Center - FVector2f(Radius, Radius))),
-		&Disc, ESlateDrawEffect::None, FLinearColor(0.04f, 0.04f, 0.04f, 0.55f));
-
-	// 12시 시작, 시계 방향
-	auto DrawArc = [&](float Frac, const FLinearColor& C)
+	// 가득 찬 원은 선분 이음새가 생기지 않도록 외곽선 상자로 그린다.
+	auto DrawCircle = [&](int32 Layer, const FLinearColor& C)
 	{
-		if (Frac <= 0.f) { return; }
-		if (Frac >= 0.999f)
-		{
-			// 가득 찬 링은 선분 이음새(12시 방향 틈)가 생기므로 외곽선 원으로 그린다. 바깥 반지름 117, 두께 12.
-			const float Outer = Radius + 3.f;
-			FSlateRoundedBoxBrush Ring(FLinearColor::Transparent, Outer, C, 12.f);
-			FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1,
-				AllottedGeometry.ToPaintGeometry(FVector2f(Outer * 2.f, Outer * 2.f), FSlateLayoutTransform(Center - FVector2f(Outer, Outer))),
-				&Ring, ESlateDrawEffect::None, FLinearColor::Transparent);   // 채움색은 InTint로 정해지므로 투명, 외곽선 색은 브러시 값을 쓴다
-			return;
-		}
-		const int32 Segs = FMath::Max(2, FMath::CeilToInt(96.f * Frac));
+		const float Outer = RingRadius + RingWidth * 0.5f;
+		FSlateRoundedBoxBrush Brush(FLinearColor::Transparent, Outer, C, RingWidth);
+		FSlateDrawElement::MakeBox(OutDrawElements, Layer,
+			AllottedGeometry.ToPaintGeometry(FVector2f(Outer * 2.f, Outer * 2.f), FSlateLayoutTransform(Center - FVector2f(Outer, Outer))),
+			&Brush, ESlateDrawEffect::None, FLinearColor::Transparent);   // 채움색은 InTint라 투명, 외곽선 색은 브러시 값
+	};
+
+	DrawCircle(LayerId, DeathScreenColor::White(0.14f));
+
+	if (Fraction >= 0.999f)
+	{
+		DrawCircle(LayerId + 1, Color);
+	}
+	else if (Fraction > 0.f)
+	{
+		// 6시에서 시작. 화면 좌표(y 아래)라 각도가 늘면 시계 방향이다.
+		const float Direction = bClockwise ? 1.f : -1.f;
+		const int32 Segs = FMath::Max(2, FMath::CeilToInt(160.f * Fraction));
 		TArray<FVector2f> Pts;
 		Pts.Reserve(Segs + 1);
 		for (int32 i = 0; i <= Segs; ++i)
 		{
-			const float A = -HALF_PI + 2.f * PI * Frac * (static_cast<float>(i) / Segs);
-			Pts.Add(Center + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (Radius - 3.f));   // 두께 12의 바깥 가장자리를 기존 위치에 맞춘다
+			const float A = HALF_PI + Direction * 2.f * PI * Fraction * (static_cast<float>(i) / Segs);
+			Pts.Add(Center + FVector2f(FMath::Cos(A), FMath::Sin(A)) * RingRadius);
 		}
 		FSlateDrawElement::MakeLines(OutDrawElements, LayerId + 1, AllottedGeometry.ToPaintGeometry(), Pts,
-			ESlateDrawEffect::None, C, true, 12.f);
-	};
-	DrawArc(1.f, DeathScreenColor::White(0.12f));
-	DrawArc(Fraction, Color);
+			ESlateDrawEffect::None, Color, true, RingWidth);
+	}
 	return LayerId + 2;
 }
 
@@ -980,11 +831,6 @@ void UDeathBackdropWidget::ReleaseSlateResources(bool bReleaseChildren)
 	Slate.Reset();
 }
 
-void UDeathBackdropWidget::SetPulse(float P)
-{
-	if (Slate.IsValid()) { Slate->SetPulse(P); }
-}
-
 TSharedRef<SWidget> UDeathRingWidget::RebuildWidget()
 {
 	Slate = SNew(SDeathRing);
@@ -997,104 +843,7 @@ void UDeathRingWidget::ReleaseSlateResources(bool bReleaseChildren)
 	Slate.Reset();
 }
 
-void UDeathRingWidget::SetRing(float Fraction, const FLinearColor& Color)
+void UDeathRingWidget::SetRing(float Fraction, bool bClockwise, const FLinearColor& Color)
 {
-	if (Slate.IsValid()) { Slate->SetRing(Fraction, Color); }
-}
-
-// ── 선 아이콘 · 그라데이션 박스 ──────────────────────────────
-
-int32 SDeathShape::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
-	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
-{
-	const FVector2f Size = AllottedGeometry.GetLocalSize();
-
-	if (Kind == EKind::Gradient)
-	{
-		// 얇은 띠를 이어 붙여 그라데이션을 만든다 (A = 위/왼쪽, B = 아래/오른쪽)
-		const FSlateBrush* White = FCoreStyle::Get().GetBrush("GenericWhiteBox");
-		const int32 Steps = 48;
-		const float Len = bHorizontal ? Size.X : Size.Y;
-		const float Band = Len / Steps;
-		for (int32 i = 0; i < Steps; ++i)
-		{
-			const FLinearColor C = FMath::Lerp(ColorA, ColorB, (i + 0.5f) / Steps);
-			const FVector2f Off = bHorizontal ? FVector2f(i * Band, 0.f) : FVector2f(0.f, i * Band);
-			const FVector2f Sz = bHorizontal ? FVector2f(Band + 0.5f, Size.Y) : FVector2f(Size.X, Band + 0.5f);
-			FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(Sz, FSlateLayoutTransform(Off)), White, ESlateDrawEffect::None, C);
-		}
-		return LayerId + 1;
-	}
-
-	// 24×24 viewBox 기준 좌표를 위젯 크기에 맞춰 그린다.
-	const float K = Size.X / 24.f;
-	auto Line = [&](std::initializer_list<FVector2f> Pts, bool bClosed = false)
-	{
-		TArray<FVector2f> P;
-		for (const FVector2f& V : Pts) { P.Add(V * K); }
-		if (bClosed && P.Num() > 0) { const FVector2f First = P[0]; P.Add(First); }   // 자기 원소를 바로 Add하면 어서션
-		FSlateDrawElement::MakeLines(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), P, ESlateDrawEffect::None, ColorA, true, Stroke * K);
-	};
-	auto Circle = [&](FVector2f C, float R)
-	{
-		TArray<FVector2f> P;
-		for (int32 i = 0; i <= 40; ++i)
-		{
-			const float A = 2.f * PI * i / 40.f;
-			P.Add((C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * R) * K);
-		}
-		FSlateDrawElement::MakeLines(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), P, ESlateDrawEffect::None, ColorA, true, Stroke * K);
-	};
-
-	switch (IconId)
-	{
-	case 0:   // 처치: 조준선
-		Line({ {12, 3}, {12, 8} }); Line({ {12, 16}, {12, 21} });
-		Line({ {3, 12}, {8, 12} }); Line({ {16, 12}, {21, 12} });
-		Circle({ 12, 12 }, 4.f);
-		break;
-	case 1:   // 연속 처치
-		Line({ {5, 20}, {12, 4}, {19, 20} }); Line({ {8.5f, 13}, {15.5f, 13} });
-		break;
-	case 2:   // 생존 시간
-		Circle({ 12, 12 }, 9.f); Line({ {12, 7}, {12, 12}, {15, 14} });
-		break;
-	case 3:   // 가한 피해
-		Line({ {4, 20}, {20, 4} }); Line({ {14, 4}, {20, 4}, {20, 10} });
-		break;
-	case 4:   // 크레딧 (육각형 + 플러스)
-		Line({ {12, 2}, {20.5f, 7}, {20.5f, 17}, {12, 22}, {3.5f, 17}, {3.5f, 7} }, true);
-		Line({ {12, 8}, {12, 16} }); Line({ {9, 12}, {15, 12} });
-		break;
-	default: break;
-	}
-	return LayerId + 1;
-}
-
-TSharedRef<SWidget> UDeathShapeWidget::RebuildWidget()
-{
-	Slate = SNew(SDeathShape);
-	Push();
-	return Slate.ToSharedRef();
-}
-
-void UDeathShapeWidget::ReleaseSlateResources(bool bReleaseChildren)
-{
-	Super::ReleaseSlateResources(bReleaseChildren);
-	Slate.Reset();
-}
-
-void UDeathShapeWidget::SetGradient(bool bHorizontal, const FLinearColor& A, const FLinearColor& B)
-{
-	Cfg = SDeathShape::EKind::Gradient; bHoriz = bHorizontal; ColA = A; ColB = B; Push();
-}
-
-void UDeathShapeWidget::SetIcon(int32 Id, const FLinearColor& Color, float Stroke, float InSize)
-{
-	Cfg = SDeathShape::EKind::Icon; Icon = Id; ColA = Color; StrokeW = Stroke; Size = InSize; Push();
-}
-
-void UDeathShapeWidget::Push()
-{
-	if (Slate.IsValid()) { Slate->Configure(Cfg, bHoriz, ColA, ColB, Icon, StrokeW, Size); }
+	if (Slate.IsValid()) { Slate->SetRing(Fraction, bClockwise, Color); }
 }
