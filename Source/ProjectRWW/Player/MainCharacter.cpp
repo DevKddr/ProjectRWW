@@ -31,6 +31,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Kismet/KismetRenderingLibrary.h"
+#include "EngineUtils.h"
 
 // [ScopeAfterADS] 1이면 스코프 PIP 캡처를 ADS가 완료된 뒤에만 켠다(기본 1). 0이면 항상 캡처(원래 동작).
 static TAutoConsoleVariable<int32> CVarScopeAfterADS(
@@ -163,6 +164,85 @@ void AMainCharacter::OnMoveStopped(const FInputActionValue& Value)
 	ReceiveMovementChange(0.0f);
 }
 
+void AMainCharacter::UpdateEnemyOutlines()
+{
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (!EnemyOutlineMaterial || Now < NextEnemyOutlineUpdateTime)
+	{
+		return;
+	}
+	NextEnemyOutlineUpdateTime = Now + 0.1; // 매 프레임 고를 필요는 없다.
+
+	struct FCandidate
+	{
+		USkeletalMeshComponent* Mesh;
+		double DistanceSquared;
+		bool bWanted;
+	};
+	TArray<FCandidate, TInlineAllocator<64>> Candidates;
+	const double MaxDistanceSquared = FMath::Square(static_cast<double>(EnemyOutlineMaxDistance));
+
+	for (AMainCharacter* Other : TActorRange<AMainCharacter>(GetWorld()))
+	{
+		if (Other == this)
+		{
+			continue;
+		}
+		TInlineComponentArray<USkeletalMeshComponent*> Meshes(Other);
+		for (USkeletalMeshComponent* SkelMesh : Meshes)
+		{
+			// 이름은 FirstPersonMesh지만 남에게 보이고 피격 판정에 쓰는 전신 메시다.
+			if (SkelMesh->GetFName() == TEXT("FirstPersonMesh"))
+			{
+				const double DistanceSquared = FVector::DistSquared(GetActorLocation(), Other->GetActorLocation());
+				const bool bOnScreen = Now - SkelMesh->GetLastRenderTimeOnScreen() < 0.3;
+				const bool bInRange = EnemyOutlineMaxDistance <= 0.0f || DistanceSquared <= MaxDistanceSquared;
+				Candidates.Add({ SkelMesh, DistanceSquared, bOnScreen && bInRange });
+				break;
+			}
+		}
+	}
+
+	// 대상인 것을 앞으로, 그 안에서는 가까운 순.
+	Candidates.Sort([](const FCandidate& A, const FCandidate& B)
+	{
+		return A.bWanted != B.bWanted ? A.bWanted : A.DistanceSquared < B.DistanceSquared;
+	});
+
+	int32 Shown = 0;
+	for (const FCandidate& Candidate : Candidates)
+	{
+		USkeletalMeshComponent* SkelMesh = Candidate.Mesh;
+		// 드러내기 퍽(번호 1)이 켠 것은 건드리지 않는다. 퍽이 끝나며 끄면 다음 갱신 때 다시 켠다.
+		const bool bOwnedByPerk = SkelMesh->bRenderCustomDepth && SkelMesh->CustomDepthStencilValue != 2;
+		if (Candidate.bWanted && Shown < EnemyOutlineMaxCount)
+		{
+			++Shown;
+			if (!bOwnedByPerk && !SkelMesh->bRenderCustomDepth)
+			{
+				SkelMesh->SetCustomDepthStencilValue(2); // M_EnemyOutline이 찾는 번호
+				SkelMesh->SetRenderCustomDepth(true);
+			}
+		}
+		else if (!bOwnedByPerk && SkelMesh->bRenderCustomDepth)
+		{
+			SkelMesh->SetRenderCustomDepth(false);
+		}
+	}
+
+	if (UCameraComponent* Camera = FindComponentByClass<UCameraComponent>())
+	{
+		if (Shown > 0)
+		{
+			Camera->PostProcessSettings.AddBlendable(EnemyOutlineMaterial.Get(), 1.0f);
+		}
+		else
+		{
+			Camera->PostProcessSettings.RemoveBlendable(EnemyOutlineMaterial.Get());
+		}
+	}
+}
+
 void AMainCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -176,6 +256,12 @@ void AMainCharacter::Tick(float DeltaSeconds)
 	if (IsLocallyControlled())
 	{
 		UpdateScopeCapture(); // [ScopeAfterADS]
+
+		// 서버의 AI 봇도 IsLocallyControlled라서 플레이어인지까지 확인한다.
+		if (IsPlayerControlled() && !IsNetMode(NM_DedicatedServer))
+		{
+			UpdateEnemyOutlines();
+		}
 	}
 
 	if (!HasAuthority())

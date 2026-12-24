@@ -63,6 +63,24 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Reveal")
 	TObjectPtr<class UEnemyRevealComponent> EnemyRevealComponent;
 
+	// 적 외곽에 붉은 테두리를 그리는 포스트 프로세스 머티리얼. 내 카메라에 걸고, 적 몸에는 커스텀 스텐실 2를 쓴다.
+	// 팀이 없어서 내가 조종하지 않는 캐릭터는 모두 적이다. 비워 두면 테두리를 그리지 않는다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy")
+	TObjectPtr<class UMaterialInterface> EnemyOutlineMaterial;
+
+	// 화면에 보이는 적은 거리와 관계없이 표시한다. 비용을 줄이고 싶을 때만 제한을 건다.
+	// 거리(cm) 0은 제한 없음. 인원은 가까운 순으로 이 수까지 표시하며 0이면 테두리를 끈다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy", meta = (ClampMin = "0"))
+	float EnemyOutlineMaxDistance = 0.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy", meta = (ClampMin = "0"))
+	int32 EnemyOutlineMaxCount = 100;
+
+	// 내 화면에서만 부른다. 표시할 적을 골라 커스텀 뎁스를 켜고 끄며, 대상이 없으면 화면 효과도 뺀다.
+	void UpdateEnemyOutlines();
+
+	double NextEnemyOutlineUpdateTime = 0.0;
+
 	// 아래 이벤트들은 Kinemation Tactical Shooter Pack 애니메이션 컴포넌트를 실제로
 	// 구동하는 지점이다. C++은 "언제 뭐가 바뀌었는지"만 알려주고, 그 값으로 서드파티
 	// BP 컴포넌트(AC_RecoilAnimation 등)의 함수를 부르는 건 BP_MainCharacter 쪽
