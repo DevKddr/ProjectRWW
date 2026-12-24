@@ -9,6 +9,9 @@
 #include "Net/UnrealNetwork.h"
 #include "Abilities/GameplayAbility.h"
 #include "Player/MainPlayerController.h"
+#include "RarityStyle.h"
+#include "Loot/LootSpawnSubsystem.h"
+#include "Engine/World.h"
 
 UMainWeaponComponent* UMainInventoryComponent::GetWeaponComponent() const
 {
@@ -184,4 +187,63 @@ void UMainInventoryComponent::Server_EquipItem_Implementation(int32 SlotIndex)
 	}
 
 	EquipItem(SlotIndex);
+}
+
+void UMainInventoryComponent::Server_SortBag_Implementation()
+{
+	const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const UItemDataManager* ItemDataManager = GameInstance ? GameInstance->GetSubsystem<UItemDataManager>() : nullptr;
+	if (!ItemDataManager || Slots.Num() <= HotbarSlotCount)
+	{
+		return;
+	}
+
+	TArray<FInventorySlot> Items;
+	for (int32 i = HotbarSlotCount; i < Slots.Num(); ++i)
+	{
+		if (!Slots[i].IsEmpty())
+		{
+			Items.Add(Slots[i]);
+		}
+	}
+
+	const auto RankOf = [ItemDataManager](FName ItemIndex)
+	{
+		FItemData ItemData;
+		return ItemDataManager->GetItemData(ItemIndex, ItemData) ? RarityStyle::GetRank(ItemData.RarityId) : 0;
+	};
+	Items.StableSort([&RankOf](const FInventorySlot& A, const FInventorySlot& B)
+	{
+		const int32 RankA = RankOf(A.ItemIndex);
+		const int32 RankB = RankOf(B.ItemIndex);
+		return RankA != RankB ? RankA > RankB : A.ItemIndex.LexicalLess(B.ItemIndex);
+	});
+
+	// 손에 드는 칸은 핫바뿐이라 배낭을 다시 채워도 장착 상태는 바뀌지 않는다.
+	for (int32 i = HotbarSlotCount; i < Slots.Num(); ++i)
+	{
+		const int32 Source = i - HotbarSlotCount;
+		Slots[i] = Items.IsValidIndex(Source) ? Items[Source] : FInventorySlot();
+	}
+	OnSlotsChanged.Broadcast();
+}
+
+void UMainInventoryComponent::Server_DropSlot_Implementation(int32 SlotIndex)
+{
+	// 클라이언트가 보낸 값은 여기서 다시 확인한다.
+	const AMainPlayerController* PC = Cast<AMainPlayerController>(GetOwner());
+	const AMainCharacter* Character = GetMainCharacter();
+	ULootSpawnSubsystem* LootSpawn = GetWorld() ? GetWorld()->GetSubsystem<ULootSpawnSubsystem>() : nullptr;
+	if (!PC || PC->bIsDead || !Character || !LootSpawn || !Slots.IsValidIndex(SlotIndex) || Slots[SlotIndex].IsEmpty())
+	{
+		return;
+	}
+
+	// 꺼내면 손에 들고 있던 총의 남은 탄약이 칸에 먼저 기록된다.
+	const FInventorySlot Dropped = TakeSlot(SlotIndex);
+	const bool bSpawned = LootSpawn->DropPickup(*Character, Dropped.ItemIndex, Dropped.CurrentAmmo);
+
+	// 못 내려놓으면 되돌린다. 비우는 경우에도 PlaceSlot을 거쳐야 장착 칸이 빈손으로 다시 장착된다.
+	PlaceSlot(SlotIndex, bSpawned ? FInventorySlot() : Dropped);
+	OnSlotsChanged.Broadcast();
 }

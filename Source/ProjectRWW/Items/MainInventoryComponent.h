@@ -18,6 +18,9 @@ public:
 	// 인벤토리는 항상 이 크기로 고정된다(4행x9열, 앞 9칸이 핫바).
 	static constexpr int32 InventorySlotCount = 36;
 
+	// 앞쪽 몇 칸이 핫바인지. 그 뒤는 배낭이다.
+	static constexpr int32 HotbarSlotCount = 9;
+
 	// 지금 손에 장착 중인 아이템이 Slots의 몇 번 슬롯에서 왔는지. -1이면 빈손.
 	// 장착 시각효과(Draw 몽타주 등)의 리플리케이션은 이제 MainWeaponComponent가
 	// 전담한다(WeaponIndex/EquippedSlotIndex/ActiveItemIndex) - 여기서는 오너
@@ -43,6 +46,14 @@ public:
 	// 클라이언트 -> 서버: 핫바 숫자키 등으로 슬롯의 아이템을 장착 요청.
 	UFUNCTION(Server, Reliable)
 	void Server_EquipItem(int32 SlotIndex);
+
+	// 클라이언트 -> 서버: 배낭을 등급이 높은 순, 같으면 아이템 번호 순으로 앞에서부터 채운다. 핫바는 그대로 둔다.
+	UFUNCTION(Server, Reliable)
+	void Server_SortBag();
+
+	// 클라이언트 -> 서버: 칸의 아이템을 캐릭터 앞 바닥에 내려놓는다.
+	UFUNCTION(Server, Reliable)
+	void Server_DropSlot(int32 SlotIndex);
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 

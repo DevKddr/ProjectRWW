@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
 #include "Engine/HitResult.h"
+#include "GameFramework/Pawn.h"
 #include "Components/MeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Math/RotationMatrix.h"
@@ -238,7 +239,36 @@ UClass* ULootSpawnSubsystem::ResolvePickupClass(FName ItemIndex)
 	return nullptr;
 }
 
-AItemPickupActor* ULootSpawnSubsystem::SpawnPickup(UClass* PickupClass, FName ItemIndex, const FTransform& PointTransform)
+bool ULootSpawnSubsystem::DropPickup(const APawn& Dropper, FName ItemIndex, int32 CurrentAmmo)
+{
+	UClass* PickupClass = ResolvePickupClass(ItemIndex);
+	if (!PickupClass)
+	{
+		return false;
+	}
+
+	// 앞쪽 1m. 벽이 가로막으면 벽 앞에서 멈춘다.
+	constexpr double DropDistance = 100.0;
+	constexpr double WallGap = 20.0;
+	const FRotator Facing(0.0, Dropper.GetActorRotation().Yaw, 0.0);
+	const FVector Start = Dropper.GetActorLocation();
+	FVector End = Start + Facing.Vector() * DropDistance;
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(LootDropTrace), false, &Dropper);
+	TArray<AActor*> AttachedActors;
+	Dropper.GetAttachedActors(AttachedActors, true, true);
+	Params.AddIgnoredActors(AttachedActors);
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+	{
+		End = Start + Facing.Vector() * FMath::Max(0.0, Hit.Distance - WallGap);
+	}
+
+	// 바닥은 SpawnPickup의 트레이스가 찾는다. 트레이스 시작점이 낮을 수 있어 캐릭터 중심 높이에서 넘긴다.
+	return SpawnPickup(PickupClass, ItemIndex, FTransform(Facing, End), CurrentAmmo) != nullptr;
+}
+
+AItemPickupActor* ULootSpawnSubsystem::SpawnPickup(UClass* PickupClass, FName ItemIndex, const FTransform& PointTransform, int32 CurrentAmmo)
 {
 	UWorld* World = GetWorld();
 	const ULootSettings* Settings = GetDefault<ULootSettings>();
@@ -289,6 +319,7 @@ AItemPickupActor* ULootSpawnSubsystem::SpawnPickup(UClass* PickupClass, FName It
 	}
 
 	Pickup->ItemIndex = ItemIndex;
+	Pickup->CurrentAmmo = CurrentAmmo;
 	Pickup->FinishSpawning(SpawnTransform);
 
 	// 2차 보정: BP 컴포넌트(메시)가 만들어진 뒤라야 바운드를 알 수 있어서 FinishSpawning 이후에 한다.

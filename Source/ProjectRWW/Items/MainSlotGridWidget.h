@@ -29,6 +29,12 @@ public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnGridSlotHoverChanged, int32 /*SlotIndex*/, bool /*bHovered*/);
 	FOnGridSlotHoverChanged OnSlotHoverChanged;
 
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnGridSlotClicked, int32 /*SlotIndex*/);
+	FOnGridSlotClicked OnSlotClicked;
+
+	// 화면 좌표가 칸들을 감싸는 영역(칸 사이 틈 포함) 안인지.
+	bool IsOverSlotArea(const FVector2D& ScreenPosition) const;
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
@@ -73,4 +79,5 @@ private:
 	void HandleInventoryChanged();
 
 	void HandleSlotHover(int32 SlotIndex, bool bHovered);
+	void HandleSlotClicked(int32 SlotIndex);
 };

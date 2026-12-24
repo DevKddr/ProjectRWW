@@ -25,6 +25,24 @@ namespace RarityStyle
 		return FLinearColor::White;
 	}
 
+	// 정렬에 쓰는 순위. 높을수록 좋은 등급이고, 모르는 희귀도는 0.
+	inline int32 GetRank(FName RarityId)
+	{
+		if (RarityId == TEXT("Common"))
+		{
+			return 1;
+		}
+		if (RarityId == TEXT("Rare"))
+		{
+			return 2;
+		}
+		if (RarityId == TEXT("Epic"))
+		{
+			return 3;
+		}
+		return 0;
+	}
+
 	// 문자열 표 ST_UI의 키. 모르는 희귀도는 nullptr.
 	inline const TCHAR* GetNameKey(FName RarityId)
 	{

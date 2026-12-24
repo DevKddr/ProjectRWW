@@ -35,6 +35,9 @@ public:
 	// 이전에 이 시스템이 스폰한 픽업 중 남은 것을 지우고 처음부터 다시 스폰한다(디버그/재시작용).
 	void RespawnAll();
 
+	// 플레이어가 버린 아이템을 그 캐릭터 앞 바닥에 픽업으로 만든다(서버). 픽업 BP가 없으면 false.
+	bool DropPickup(const APawn& Dropper, FName ItemIndex, int32 CurrentAmmo);
+
 	// 지역별 포인트 수/스폰 수를 로그로 남긴다.
 	void DumpStats() const;
 
@@ -48,7 +51,7 @@ private:
 	// ItemIndex에 쓸 픽업 BP를 LootSettings에서 찾는다. 없으면 nullptr.
 	UClass* ResolvePickupClass(FName ItemIndex);
 
-	AItemPickupActor* SpawnPickup(UClass* PickupClass, FName ItemIndex, const FTransform& PointTransform);
+	AItemPickupActor* SpawnPickup(UClass* PickupClass, FName ItemIndex, const FTransform& PointTransform, int32 CurrentAmmo = -1);
 
 	// 1차 보정: 포인트 위치 기준 위->아래 라인 트레이스. 바닥에 닿았을 때만 true(시작점이 지오메트리 안이면 false).
 	bool TraceGround(const FVector& PointLocation, FHitResult& OutHit) const;

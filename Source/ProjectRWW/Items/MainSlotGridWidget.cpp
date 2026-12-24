@@ -131,6 +131,7 @@ void UMainSlotGridWidget::BuildSlotWidgets()
 
 		SlotWidget->OwningComponent = ContainerComponent.Get();
 		SlotWidget->OnHoverChanged.AddUObject(this, &UMainSlotGridWidget::HandleSlotHover);
+		SlotWidget->OnClicked.AddUObject(this, &UMainSlotGridWidget::HandleSlotClicked);
 
 		const int32 Row = i / Columns;
 		const int32 Column = i % Columns;
@@ -143,4 +144,24 @@ void UMainSlotGridWidget::BuildSlotWidgets()
 void UMainSlotGridWidget::HandleSlotHover(int32 SlotIndex, bool bHovered)
 {
 	OnSlotHoverChanged.Broadcast(SlotIndex, bHovered);
+}
+
+void UMainSlotGridWidget::HandleSlotClicked(int32 SlotIndex)
+{
+	OnSlotClicked.Broadcast(SlotIndex);
+}
+
+bool UMainSlotGridWidget::IsOverSlotArea(const FVector2D& ScreenPosition) const
+{
+	FBox2D Area(ForceInit);
+	for (const UMainInventorySlotWidget* SlotWidget : SlotWidgets)
+	{
+		if (SlotWidget)
+		{
+			const FSlateRect Rect = SlotWidget->GetCachedGeometry().GetLayoutBoundingRect();
+			Area += FVector2D(Rect.Left, Rect.Top);
+			Area += FVector2D(Rect.Right, Rect.Bottom);
+		}
+	}
+	return Area.bIsValid && Area.IsInside(ScreenPosition);
 }

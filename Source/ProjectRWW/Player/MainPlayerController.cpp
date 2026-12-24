@@ -25,6 +25,7 @@
 #include "Items/MainSlotGridWidget.h"
 #include "Net/UnrealNetwork.h"
 #include "InputCoreTypes.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/DamageType.h"
@@ -154,7 +155,7 @@ void AMainPlayerController::ClientRestart_Implementation(APawn* NewPawn)
 
 		if (HotbarWidgetInstance && !HotbarWidgetInstance->IsInViewport())
 		{
-			HotbarWidgetInstance->AddToViewport();
+			HotbarWidgetInstance->AddToViewport(1);  // 인벤토리 창보다 앞
 		}
 	}
 }
@@ -594,8 +595,11 @@ void AMainPlayerController::AddGameplayInputBlock(const UUserWidget* Widget)
 
 void AMainPlayerController::RemoveGameplayInputBlock(const UUserWidget* Widget)
 {
-	GameplayInputBlockers.Remove(Widget);
-	RefreshGameplayMapping();
+	// 이미 빠진 위젯이면 다시 적용하지 않는다. 다시 적용하면 누르고 있는 발사가 떼는 입력을 잃는다.
+	if (GameplayInputBlockers.Remove(Widget) > 0)
+	{
+		RefreshGameplayMapping();
+	}
 }
 
 void AMainPlayerController::RefreshGameplayMapping()
@@ -660,6 +664,14 @@ void AMainPlayerController::SetupInputComponent()
 		}
 	}
 
+	// 인벤토리 단축키. 다른 곳의 같은 키를 가로채지 않는다.
+	if (InputComponent)
+	{
+		InputComponent->BindKey(EKeys::T, IE_Pressed, this, &AMainPlayerController::OnInventorySortKey).bConsumeInput = false;
+		InputComponent->BindKey(EKeys::G, IE_Pressed, this, &AMainPlayerController::OnInventoryDropKey).bConsumeInput = false;
+		InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AMainPlayerController::OnInventoryOutsideClick).bConsumeInput = false;
+	}
+
 #if !UE_BUILD_SHIPPING
 	// 디버그 키. Enhanced Input 에셋 없이 키를 직접 묶는다(출시 빌드에는 포함되지 않음).
 	if (InputComponent)
@@ -672,6 +684,12 @@ void AMainPlayerController::SetupInputComponent()
 
 void AMainPlayerController::OnToggleMap(const FInputActionValue& Value)
 {
+	// 인벤토리를 보는 중의 지도 키(Tab)는 인벤토리만 닫는다.
+	if (ActivePanel == EMainUIPanel::Inventory)
+	{
+		ClosePanel(EMainUIPanel::Inventory);
+		return;
+	}
 	TogglePanel(EMainUIPanel::Map);
 }
 
@@ -718,7 +736,50 @@ UInputTagAbilitySystemComponent* AMainPlayerController::GetInputTagAbilitySystem
 
 void AMainPlayerController::OnToggleMenu(const FInputActionValue& Value)
 {
+	// 인벤토리를 보는 중의 메뉴 키(Esc)는 인벤토리만 닫는다.
+	if (ActivePanel == EMainUIPanel::Inventory)
+	{
+		ClosePanel(EMainUIPanel::Inventory);
+		return;
+	}
 	TogglePanel(EMainUIPanel::Menu);
+}
+
+void AMainPlayerController::CloseInventory()
+{
+	ClosePanel(EMainUIPanel::Inventory);
+}
+
+void AMainPlayerController::OnInventorySortKey()
+{
+	if (ActivePanel == EMainUIPanel::Inventory && InventoryWidgetInstance)
+	{
+		InventoryWidgetInstance->SortBag();
+	}
+}
+
+void AMainPlayerController::OnInventoryDropKey()
+{
+	if (ActivePanel == EMainUIPanel::Inventory && InventoryWidgetInstance)
+	{
+		InventoryWidgetInstance->DropSelected();
+	}
+	else if (ActivePanel == EMainUIPanel::None && InventoryComponent && InventoryComponent->EquippedSlotIndex != INDEX_NONE)
+	{
+		// 창이 닫혀 있으면 손에 든 아이템을 버린다. 죽은 상태 등은 서버가 걸러낸다.
+		InventoryComponent->Server_DropSlot(InventoryComponent->EquippedSlotIndex);
+	}
+}
+
+void AMainPlayerController::OnInventoryOutsideClick()
+{
+	// 창과 칸을 누른 클릭은 위젯이 소비해 여기까지 오지 않는다. 핫바 칸 사이 틈만 걸러낸다.
+	if (ActivePanel != EMainUIPanel::Inventory
+		|| (HotbarWidgetInstance && HotbarWidgetInstance->IsOverSlotArea(FSlateApplication::Get().GetCursorPos())))
+	{
+		return;
+	}
+	CloseInventory();
 }
 
 void AMainPlayerController::CloseMenu()
@@ -817,17 +878,19 @@ bool AMainPlayerController::OpenPanelWidget(EMainUIPanel Panel)
 			if (InventoryWidgetInstance)
 			{
 				InventoryWidgetInstance->SetContainerComponent(InventoryComponent);
+				InventoryWidgetInstance->SetHotbarGrid(HotbarWidgetInstance);
 			}
 		}
 		if (!InventoryWidgetInstance)
 		{
 			return false;
 		}
-		InventoryWidgetInstance->AddToViewport();
-		if (HotbarWidgetInstance)
+		// 닫기 움직임이 끝나기 전에 다시 여는 경우, 떼었다가 처음부터 연다.
+		if (InventoryWidgetInstance->IsInViewport())
 		{
-			HotbarWidgetInstance->RemoveFromParent();  // 인벤토리 열면 핫바 숨김 (같은 슬롯이 겹쳐 보이지 않게)
+			InventoryWidgetInstance->RemoveFromParent();
 		}
+		InventoryWidgetInstance->AddToViewport();  // HUD 핫바는 그대로 두고, 핫바(ZOrder 1)가 그 앞에 그려진다
 		return true;
 
 	case EMainUIPanel::Map:
@@ -839,7 +902,7 @@ bool AMainPlayerController::OpenPanelWidget(EMainUIPanel Panel)
 		{
 			return false;
 		}
-		MapWidgetInstance->AddToViewport();
+		MapWidgetInstance->AddToViewport(2);
 		return true;
 
 	case EMainUIPanel::Menu:
@@ -851,7 +914,7 @@ bool AMainPlayerController::OpenPanelWidget(EMainUIPanel Panel)
 		{
 			return false;
 		}
-		MenuWidgetInstance->AddToViewport();
+		MenuWidgetInstance->AddToViewport(2);
 		return true;
 
 	default:
@@ -871,11 +934,7 @@ void AMainPlayerController::ClosePanelWidget(EMainUIPanel Panel)
 
 		if (InventoryWidgetInstance && InventoryWidgetInstance->IsInViewport())
 		{
-			InventoryWidgetInstance->RemoveFromParent();
-		}
-		if (HotbarWidgetInstance && !HotbarWidgetInstance->IsInViewport())
-		{
-			HotbarWidgetInstance->AddToViewport();  // 인벤토리 닫으면 핫바 다시 보임
+			InventoryWidgetInstance->PlayClose();
 		}
 		break;
 

@@ -225,6 +225,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Menu")
 	void CloseMenu();
 
+	// 인벤토리 화면의 닫기 버튼이 부른다.
+	void CloseInventory();
+
 protected:
 	virtual void SetupInputComponent() override;
 
@@ -253,6 +256,13 @@ protected:
 
 	// 메뉴 키 입력. 메뉴를 열고 닫는다(열려 있는 인벤토리/지도는 자동으로 닫힌다).
 	void OnToggleMenu(const struct FInputActionValue& Value);
+
+	// 인벤토리가 열려 있을 때만 동작하는 단축키.
+	void OnInventorySortKey();
+	void OnInventoryDropKey();
+
+	// 인벤토리가 열린 동안 창과 핫바 바깥을 누르면 창을 닫는다. 그 클릭은 발사되지 않는다.
+	void OnInventoryOutsideClick();
 
 	// 어빌리티 키 입력을 태그로 바꿔 ASC에 넘긴다.
 	void OnAbilityInputPressed(FGameplayTag InputTag);

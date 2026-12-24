@@ -43,6 +43,8 @@ FReply UMainInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeom
 		return FReply::Unhandled();
 	}
 
+	bPressed = true;
+
 	if (!CachedSlotData.IsEmpty())
 	{
 		return FReply::Handled().DetectDrag(TakeWidget(), EKeys::LeftMouseButton);
@@ -53,11 +55,29 @@ FReply UMainInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeom
 	return FReply::Handled();
 }
 
+FReply UMainInventorySlotWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (InMouseEvent.GetEffectingButton() != EKeys::LeftMouseButton)
+	{
+		return FReply::Unhandled();
+	}
+
+	if (bPressed)
+	{
+		bPressed = false;
+		OnClicked.Broadcast(SlotIndex);
+	}
+	return FReply::Handled();
+}
+
 void UMainInventorySlotWidget::NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation)
 {
+	bPressed = false;
+
 	UMainSlotDragDropOperation* DragOp = NewObject<UMainSlotDragDropOperation>(this);
 	DragOp->SourceComponent = OwningComponent;
 	DragOp->SourceSlotIndex = SlotIndex;
+	DragOp->Payload = this;  // 놓은 뒤 원본 칸의 반투명을 되돌릴 때 쓴다
 
 	// 커서를 따라다닐 비주얼 - 자기 자신과 같은 클래스로 하나 더 만들어서 같은 데이터를 보여준다.
 	if (UMainInventorySlotWidget* Visual = CreateWidget<UMainInventorySlotWidget>(GetOwningPlayer(), GetClass()))
@@ -73,7 +93,7 @@ void UMainInventorySlotWidget::NativeOnDragDetected(const FGeometry& InGeometry,
 		Visual->TakeWidget();
 		Visual->SetSlotData(SlotIndex, CachedSlotData);
 		DragOp->DefaultDragVisual = Visual;
-		DragOp->Pivot = EDragPivot::MouseDown;
+		DragOp->Pivot = EDragPivot::CenterCenter;  // 잡은 위치와 상관없이 아이콘 중앙이 커서를 따라온다
 	}
 
 	// 원본 슬롯은 드래그 중임을 알 수 있게 반투명 처리.
@@ -102,6 +122,12 @@ bool UMainInventorySlotWidget::NativeOnDrop(const FGeometry& InGeometry, const F
 		Source->Server_MoveSlot(SlotOp->SourceSlotIndex, SlotIndex, Dest);
 	}
 
+	// 제자리에 놓거나 같은 아이템끼리 바꾸면 칸 데이터가 그대로라 새로 그려지지 않으므로 직접 되돌린다.
+	if (UUserWidget* SourceWidget = Cast<UUserWidget>(SlotOp->Payload))
+	{
+		SourceWidget->SetRenderOpacity(1.0f);
+	}
+
 	// 끌어다 놓은 칸에는 엔진이 마우스 올라감 알림을 다시 보내지 않으므로 직접 켠다.
 	SetHovered(true);
 
@@ -119,6 +145,7 @@ void UMainInventorySlotWidget::NativeConstruct()
 
 	// 화면에서 빠질 때는 벗어남 알림이 오지 않았을 수 있어, 다시 붙을 때 강조를 끈다.
 	ReceiveHoverChanged(false);
+	bPressed = false;
 }
 
 void UMainInventorySlotWidget::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
@@ -130,6 +157,7 @@ void UMainInventorySlotWidget::NativeOnMouseEnter(const FGeometry& InGeometry, c
 void UMainInventorySlotWidget::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
 {
 	Super::NativeOnMouseLeave(InMouseEvent);
+	bPressed = false;
 	SetHovered(false);
 }
 

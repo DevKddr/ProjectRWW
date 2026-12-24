@@ -20,6 +20,10 @@ public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnSlotHoverChanged, int32 /*SlotIndex*/, bool /*bHovered*/);
 	FOnSlotHoverChanged OnHoverChanged;
 
+	// 왼쪽 버튼을 끌지 않고 눌렀다 뗐을 때.
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSlotClicked, int32 /*SlotIndex*/);
+	FOnSlotClicked OnClicked;
+
 	// 이 위젯이 Slots 배열의 몇 번을 나타내는지.
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory")
 	int32 SlotIndex = -1;
@@ -63,6 +67,7 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Inventory")
 	void ReceiveItemChanged(bool bHasItem, FLinearColor RarityColor);
 
+	virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual void NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation) override;
 	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
@@ -74,4 +79,7 @@ private:
 	// 드래그 시작 시 커서를 따라다닐 비주얼을 만들 때 재사용하기 위해, 마지막으로
 	// 받은 슬롯 데이터를 기억해둔다.
 	FInventorySlot CachedSlotData;
+
+	// 이 칸에서 누르기를 시작해 아직 끌지 않았는지.
+	bool bPressed = false;
 };
