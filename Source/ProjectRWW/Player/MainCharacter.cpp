@@ -253,6 +253,22 @@ void AMainCharacter::Tick(float DeltaSeconds)
 		ApplyFirstPersonRendering();
 	}
 
+	// 스코프 캡처는 BP 기본값이 "매 프레임"이라, 내 화면에 안 쓰이는 남의 총(서버 포함)까지 계속 렌더링한다. 꺼 둔다.
+	if (!IsLocallyControlled() || !IsPlayerControlled())
+	{
+		TArray<AActor*> Attached;
+		GetAttachedActors(Attached, true, true);
+		for (const AActor* Actor : Attached)
+		{
+			TInlineComponentArray<USceneCaptureComponent2D*> Captures(Actor);
+			for (USceneCaptureComponent2D* Capture : Captures)
+			{
+				Capture->bCaptureEveryFrame = false;
+				Capture->bCaptureOnMovement = false;
+			}
+		}
+	}
+
 	if (IsLocallyControlled())
 	{
 		UpdateScopeCapture(); // [ScopeAfterADS]
@@ -384,6 +400,30 @@ void AMainCharacter::UpdateScopeCapture()
 				Capture->bCaptureEveryFrame = bReady;
 				Capture->bCaptureOnMovement = bReady;
 			}
+
+			// 적 아웃라인은 포스트 프로세스 머티리얼이라, 포스트 프로세스를 건너뛰는 SceneColor 캡처에는 안 그려진다.
+			// FinalColor로 캡처하되 톤매퍼 등을 꺼서 렌즈의 밝기와 색은 SceneColor 캡처와 같게 유지한다
+			// (톤 매핑은 렌즈를 비추는 메인 카메라가 한 번만 한다). 컴포넌트가 다시 등록되면 ShowFlags가
+			// 초기화되므로 매번 넣는다.
+			if (EnemyOutlineMaterial && IsPlayerControlled())
+			{
+				Capture->CaptureSource = ESceneCaptureSource::SCS_FinalColorHDR;
+				Capture->ShowFlags.SetTonemapper(false);
+				Capture->ShowFlags.SetEyeAdaptation(false);
+				Capture->ShowFlags.SetBloom(false);
+				Capture->ShowFlags.SetLensFlares(false);
+				Capture->ShowFlags.SetDepthOfField(false);
+				Capture->ShowFlags.SetMotionBlur(false);
+				Capture->ShowFlags.SetAntiAliasing(false);
+				Capture->PostProcessSettings.AddBlendable(EnemyOutlineMaterial.Get(), 1.0f);
+			}
+
+			// 비디오 메모리 절약: 작은 렌즈 안에서는 티가 덜 나면서 자체 버퍼를 쓰는 효과를 캡처에서만 끈다.
+			Capture->ShowFlags.SetLumenReflections(false);
+			Capture->ShowFlags.SetScreenSpaceReflections(false);
+			Capture->ShowFlags.SetVolumetricFog(false);
+			Capture->ShowFlags.SetAmbientOcclusion(false);
+			Capture->ShowFlags.SetContactShadows(false);
 
 			// 렌즈 면(Reticle)과 십자선(ScopeCross)은 머티리얼의 ScopeFade 파라미터(0~1)를 ADS 진행도로 올려서
 			// 페이드 인/아웃한다. 진행도가 0이면 아예 숨긴다. 머티리얼에 ScopeFade 파라미터가 없으면 아무 일도 없고
