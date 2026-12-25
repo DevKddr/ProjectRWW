@@ -26,6 +26,10 @@
 #include "Net/UnrealNetwork.h"
 #include "InputCoreTypes.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Widgets/SViewport.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
+#include "TimerManager.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/DamageType.h"
@@ -852,6 +856,40 @@ void AMainPlayerController::OpenPanel(EMainUIPanel Panel)
 	}
 
 	ApplyInputModeForActivePanel();
+
+	if (ActivePanel == EMainUIPanel::Inventory)
+	{
+		// SetInputMode의 캡처 해제는 이번 프레임의 Slate 틱에서 처리되면서 커서를 옮길 수 있으므로 다음 틱에 되돌린다.
+		GetWorldTimerManager().SetTimerForNextTick(this, &AMainPlayerController::RestoreInventoryCursorPosition);
+	}
+}
+
+void AMainPlayerController::SaveInventoryCursorPosition()
+{
+	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	const TSharedPtr<SViewport> Viewport = LocalPlayer && LocalPlayer->ViewportClient
+		? LocalPlayer->ViewportClient->GetGameViewportWidget() : nullptr;
+	if (Viewport)
+	{
+		SavedInventoryCursorPosition = FVector2D(Viewport->GetCachedGeometry().AbsoluteToLocal(FSlateApplication::Get().GetCursorPos()));
+	}
+}
+
+void AMainPlayerController::RestoreInventoryCursorPosition()
+{
+	// 그 사이에 인벤토리가 다시 닫혔으면 커서를 건드리지 않는다.
+	if (ActivePanel != EMainUIPanel::Inventory || !SavedInventoryCursorPosition.IsSet())
+	{
+		return;
+	}
+
+	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	const TSharedPtr<SViewport> Viewport = LocalPlayer && LocalPlayer->ViewportClient
+		? LocalPlayer->ViewportClient->GetGameViewportWidget() : nullptr;
+	if (Viewport)
+	{
+		FSlateApplication::Get().SetCursorPos(FVector2D(Viewport->GetCachedGeometry().LocalToAbsolute(SavedInventoryCursorPosition.GetValue())));
+	}
 }
 
 void AMainPlayerController::ClosePanel(EMainUIPanel Panel)
@@ -934,6 +972,8 @@ void AMainPlayerController::ClosePanelWidget(EMainUIPanel Panel)
 
 		if (InventoryWidgetInstance && InventoryWidgetInstance->IsInViewport())
 		{
+			// 입력 모드가 바뀌기 전, 아직 커서가 보이는 동안 위치를 기억한다.
+			SaveInventoryCursorPosition();
 			InventoryWidgetInstance->PlayClose();
 		}
 		break;

@@ -289,6 +289,13 @@ protected:
 	// ActivePanel에 맞춰 입력 모드(GameOnly / GameAndUI)와 마우스 커서를 한 곳에서 적용한다.
 	void ApplyInputModeForActivePanel();
 
+	// 인벤토리를 닫을 때의 커서 위치를 기억했다가 다시 열 때 되돌린다.
+	void SaveInventoryCursorPosition();
+	void RestoreInventoryCursorPosition();
+
+	// 게임 뷰포트 기준 좌표라 창을 옮겨도 같은 자리로 돌아간다. 한 번도 닫은 적이 없으면 비어 있다.
+	TOptional<FVector2D> SavedInventoryCursorPosition;
+
 	// 핫키가 눌리면 호출된다. SlotIndex는 SetupInputComponent에서 바인딩할 때 미리 정해둔 값.
 	void OnHotbarKeyPressed(int32 SlotIndex);
 
